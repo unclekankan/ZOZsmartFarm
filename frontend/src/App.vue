@@ -138,42 +138,7 @@ onUnmounted(() => {
 </script>
 
 <template>
-  <!-- <div class="page-shell">
-    <header class="top-bar fade-in">
-      <div>
-        <h1>智慧校园 WebGIS</h1>
-        <p>Vue3 + Cesium + Express</p>
-      </div>
-      <div class="search-panel">
-        <input
-          v-model="searchText"
-          type="text"
-          placeholder="输入建筑名称，例如: 图书馆"
-          @keyup.enter="searchAndFly"
-        />
-        <button @click="searchAndFly">定位并飞行</button>
-      </div>
-    </header>
-
-    <main class="map-layout">
-      <section ref="cesiumContainer" class="map-canvas slide-in"></section>
-
-      <aside class="info-card slide-in-delay">
-        <h2>建筑详情</h2>
-        <p class="message">{{ infoMessage || '等待交互...' }}</p>
-
-        <div v-if="selectedBuilding" class="detail-list">
-          <p><strong>名称:</strong> {{ selectedBuilding.name }}</p>
-          <p><strong>类型:</strong> {{ selectedBuilding.category }}</p>
-          <p><strong>描述:</strong> {{ selectedBuilding.description }}</p>
-          <p><strong>经纬度:</strong> {{ selectedBuilding.longitude }}, {{ selectedBuilding.latitude }}</p>
-          <p><strong>管理单位:</strong> {{ selectedBuilding.manager }}</p>
-          <p><strong>联系电话:</strong> {{ selectedBuilding.phone }}</p>
-        </div>
-      </aside>
-    </main>
-  </div> -->
-  <Home/>
+<router-view></router-view>
 </template>
 <style>
 </style>

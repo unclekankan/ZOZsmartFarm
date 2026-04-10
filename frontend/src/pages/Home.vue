@@ -1,14 +1,13 @@
 <template>
-<div class="container">
-  <div class="screen" ref="screen">
-    
-    <left class="left"/>
-    <div class="cesiumContainer" id="cesiumContainer">
-      <top class="top"/>
+  <div class="container">
+    <div ref="screenRef" class="screen">
+      <div id="cesiumContainer" class="cesium-container">
+        <top class="top" />
+        <left class="left" />
+        <right class="right" />
+      </div>
     </div>
-    <right class="right"/>
   </div>
-</div>
 </template>
 
 <script setup lang="ts">
@@ -24,12 +23,34 @@ declare global {
   }
 }
 
-let screen = ref()
+const DESIGN_WIDTH = 1920
+const DESIGN_HEIGHT = 1080
+
+const screenRef = ref<HTMLElement | null>(null)
+let viewer: Cesium.Viewer | null = null
+
+const getScale = (width = DESIGN_WIDTH, height = DESIGN_HEIGHT) => {
+  const widthScale = window.innerWidth / width
+  const heightScale = window.innerHeight / height
+  return Math.min(widthScale, heightScale)
+}
+
+const updateScreenScale = () => {
+  if (!screenRef.value) {
+    return
+  }
+
+  screenRef.value.style.transform = `scale(${getScale()}) translate(-50%, -50%)`
+}
+
 onMounted(() => {
-  screen.value.style.transform = `scale(${getScale()}) translate(-50%, -50%)`
-  Cesium.Ion.defaultAccessToken = 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJqdGkiOiJjNzg5OGE1Mi1mMGYzLTRhNmUtOTM1ZC1iYmU4YzY3OGZmYWEiLCJpZCI6NDA4MjQ5LCJpYXQiOjE3NzQzMzcxNzN9.R2sQiLA-Mv8Xg6XEFnuOwNHoGWxgpFVE2yTthLmWivw'
-  window.CESIUM_BASE_URL = '/';
-  const viewer = new Cesium.Viewer('cesiumContainer', {
+  updateScreenScale()
+
+  Cesium.Ion.defaultAccessToken =
+    'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJqdGkiOiJjNzg5OGE1Mi1mMGYzLTRhNmUtOTM1ZC1iYmU4YzY3OGZmYWEiLCJpZCI6NDA4MjQ5LCJpYXQiOjE3NzQzMzcxNzN9.R2sQiLA-Mv8Xg6XEFnuOwNHoGWxgpFVE2yTthLmWivw'
+  window.CESIUM_BASE_URL = '/'
+
+  viewer = new Cesium.Viewer('cesiumContainer', {
     animation: false,
     timeline: false,
     baseLayerPicker: false,
@@ -40,46 +61,72 @@ onMounted(() => {
     selectionIndicator: false,
     navigationHelpButton: false
   })
+
+  viewer.camera.flyTo({
+    destination: Cesium.Cartesian3.fromDegrees(105.939973, 29.678667, 1000),
+    orientation: {
+      heading: Cesium.Math.toRadians(0),
+      pitch: Cesium.Math.toRadians(-45),
+      roll: 0
+    }
+  })
+
+  window.addEventListener('resize', updateScreenScale)
 })
 
-// 定义大屏缩放的比例
-function getScale(w = 1920, h = 1080) {
-  const ww = window.innerWidth / w
-  const wh = window.innerHeight / h
-  return ww < wh ? ww : wh
-}
+onUnmounted(() => {
+  window.removeEventListener('resize', updateScreenScale)
 
-// 监听视口的变化
-window.onresize = () => {
-  screen.value.style.transform = `scale(${getScale()}) translate(-50%, -50%)`
-}
+  if (viewer && !viewer.isDestroyed()) {
+    viewer.destroy()
+  }
+
+  viewer = null
+})
 </script>
 
 <style scoped lang="scss">
 .container {
-  display: flex;
   width: 100vw;
   height: 100vh;
-  background-size: cover;
+
   .screen {
-    display: flex;
     position: fixed;
-    width: 1920px;
-    height: 1080px;
     left: 50%;
     top: 50%;
+    width: 1920px;
+    height: 1080px;
     transform-origin: left top;
-    .cesiumContainer {
+
+    .cesium-container {
       position: relative;
       width: 100%;
       height: 100%;
-      .top{
-      position:absolute;
-      top: 2vh;
-      z-index: 10;
-  }
+
+      .top {
+        position: absolute;
+        top: 2vh;
+        left: 0;
+        right: 0;
+        z-index: 10;
+      }
+
+      .left {
+        position: absolute;
+        top: 0;
+        bottom: 0;
+        left: 0;
+        z-index: 10;
+      }
+
+      .right {
+        position: absolute;
+        top: 0;
+        right: 0;
+        bottom: 0;
+        z-index: 10;
+      }
     }
-    
   }
 }
 </style>
