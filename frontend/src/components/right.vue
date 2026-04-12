@@ -7,20 +7,28 @@
       <tools v-else-if="senceStore.scence === 4" :key="5" class="layer" />
       <analysis v-else-if="senceStore.scence === 5" :key="3" class="layer" />
       <about v-else-if="senceStore.scence === 6" :key="6" class="layer" />
+      <content v-else :key="contentRenderKey" class="layer" />
     </Transition>
   </div>
 </template>
 
 <script lang="ts" setup>
+import { computed } from 'vue'
 import layer from './layer.vue'
 import weather from './weather.vue';
 import analysis from './analysis.vue';
 import query from './query.vue';
 import tools from './tools.vue';
 import about from './about.vue';
+import content from './content.vue';
 import { useSenceStore } from '../stores/index'
 
 const senceStore = useSenceStore()
+
+const contentRenderKey = computed(() => {
+  const c = senceStore.content
+  return `${c.code}-${c.name}-${c.baseName}-${c.area}-${c.crop}-${c.moisture}-${c.temperature}`
+})
 </script>
 
 <style scoped lang="scss">

@@ -30,9 +30,9 @@
       <div class="result-list">
         <div v-if="!panelVisible" class="empty">点击上方“关键字查询”开始检索</div>
         <div v-else-if="searchResult.length === 0" class="empty">暂无匹配数据</div>
-        <div v-for="item in searchResult" v-else :key="item.id" class="result-item">
+        <div v-for="item , index in searchResult" v-else :key="item.id" class="result-item" @click="sky(index)">
           <div class="result-name">{{ item.name }}</div>
-          <div class="result-meta">{{ item.type }} | {{ item.location }}</div>
+          <div class="result-meta">{{ item.type }} | {{ item.baseName }}</div>
         </div>
       </div>
     </div>
@@ -41,23 +41,22 @@
 
 <script lang="ts" setup>
 import { ref } from 'vue'
-
+import { searchFields } from '../API/query'
+import { useSenceStore } from '../stores/index'
 type SearchItem = {
   id: number
   name: string
   type: string
+  baseName: string
   location: string
+  area: number
+  crop: string
+  temperature?: number
+  moisture?: number
 }
 
 const panelVisible = ref(false)
 const keyword = ref('')
-
-const dataSource: SearchItem[] = [
-  { id: 1, name: '1号地块土壤站', type: '监测设备', location: '万谷农场基地-A区' },
-  { id: 2, name: '3号地块灌溉阀门', type: '控制设备', location: '万谷农场基地-B区' },
-  { id: 3, name: '温室二号棚', type: '设施单元', location: '龙岗示范基地-温室区' },
-  { id: 4, name: '东侧气象站', type: '监测设备', location: '大足基地-东侧入口' }
-]
 
 const searchResult = ref<SearchItem[]>([])
 
@@ -65,23 +64,43 @@ const togglePanel = () => {
   panelVisible.value = !panelVisible.value
 
   if (panelVisible.value) {
-    searchResult.value = dataSource
+    searchResult.value = []
   }
 }
-
-const handleSearch = () => {
+const senceStore = useSenceStore()
+const handleSearch = async() => {
   const value = keyword.value.trim().toLowerCase()
-
   if (!value) {
-    searchResult.value = dataSource
+    searchResult.value = []
     return
+  }else{
+    const result = await searchFields(value)
+    searchResult.value = result.features.map((item: any) => ({
+      id: item.properties.plot_id,
+      name: item.properties.name,
+      type: item.properties.plot_id,
+      baseName: item.properties.base_name,
+      location: item.geometry.coordinates,
+      area: item.properties.area_mu,
+      crop: item.properties.crop,
+      moisture: item.properties.soil_humidity,
+      temperature: item.properties.temperature
+    }))
   }
-
-  searchResult.value = dataSource.filter((item) => {
-    return `${item.name}${item.type}${item.location}`.toLowerCase().includes(value)
-  })
 }
-
+const sky = (item: number) => {
+  senceStore.location = searchResult.value[item].location
+  senceStore.content = {
+    name: searchResult.value[item].name,
+    code: searchResult.value[item].type,
+    baseName: searchResult.value[item].baseName,
+    area: searchResult.value[item].area,
+    crop: searchResult.value[item].crop,
+    moisture: searchResult.value[item].moisture,
+    temperature: searchResult.value[item].temperature
+  }
+  senceStore.scence = 7
+}
 </script>
 
 <style scoped lang="scss">

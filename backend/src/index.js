@@ -1,107 +1,214 @@
 const express = require('express');
 const cors = require('cors');
-
+const mysql = require('mysql2');
 const app = express();
-const PORT = 3000;
+const PORT = 8000;
+
+// ========== 数据库连接 ==========
+const connection = mysql.createConnection({
+  host: 'localhost',
+  user: 'root',
+  password: 'Zt20060509',
+  database: 'smartfarm'
+});
+
+connection.connect(err => {
+  if (err) {
+    console.error('❌ 数据库连接失败:', err.message);
+  } else {
+    console.log('✅ 数据库连接成功');
+  }
+});
 
 app.use(cors());
 app.use(express.json());
 
-const buildings = [
-  {
-    id: 1,
-    name: '图书馆',
-    category: '教学',
-    description: '学校中心图书馆，含阅览室与数字检索中心。',
-    longitude: 116.39138,
-    latitude: 39.9075,
-    height: 30,
-    manager: '教务处',
-    phone: '010-88880001'
-  },
-  {
-    id: 2,
-    name: '信息工程楼',
-    category: '教学',
-    description: '信息学院教学与实验楼。',
-    longitude: 116.3931,
-    latitude: 39.90676,
-    height: 40,
-    manager: '信息学院',
-    phone: '010-88880002'
-  },
-  {
-    id: 3,
-    name: '体育馆',
-    category: '公共服务',
-    description: '校内综合体育馆，可承办赛事与活动。',
-    longitude: 116.38994,
-    latitude: 39.90632,
-    height: 25,
-    manager: '体育部',
-    phone: '010-88880003'
-  },
-  {
-    id: 4,
-    name: '学生中心',
-    category: '公共服务',
-    description: '一站式学生服务大厅与社团活动区。',
-    longitude: 116.3922,
-    latitude: 39.9082,
-    height: 28,
-    manager: '学工处',
-    phone: '010-88880004'
-  },
-  {
-    id: 5,
-    name: '实验楼A',
-    category: '科研',
-    description: '科研实验与创新实践场所。',
-    longitude: 116.3904,
-    latitude: 39.9088,
-    height: 35,
-    manager: '科研处',
-    phone: '010-88880005'
-  }
-];
+function parseDbGeoJSON(value) {
+  if (value == null) return null;
 
-app.get('/api/health', (_req, res) => {
-  res.json({ ok: true, message: 'server running' });
-});
-
-app.get('/api/buildings', (_req, res) => {
-  res.json(buildings);
-});
-
-app.get('/api/buildings/search', (req, res) => {
-  const keyword = String(req.query.name || '').trim().toLowerCase();
-
-  if (!keyword) {
-    return res.status(400).json({ message: 'name 参数不能为空' });
+  let raw = value;
+  if (Buffer.isBuffer(raw)) {
+    raw = raw.toString('utf8');
   }
 
-  const matched = buildings.find((item) =>
-    item.name.toLowerCase().includes(keyword)
-  );
-
-  if (!matched) {
-    return res.status(404).json({ message: '未找到匹配建筑' });
+  if (typeof raw === 'string') {
+    const safe = raw.replace(/^\uFEFF/, '').trim();
+    if (!safe) return null;
+    raw = JSON.parse(safe);
   }
 
-  return res.json(matched);
+  if (!raw || typeof raw !== 'object') return null;
+  if (!raw.type || !Object.prototype.hasOwnProperty.call(raw, 'coordinates')) return null;
+
+  return {
+    type: raw.type,
+    coordinates: raw.coordinates
+  };
+}
+
+// ========== 核心接口：返回标准 GeoJSON ==========
+app.get('/api/feature', (req, res) => {
+  const query = `
+    SELECT
+      id,
+      type,
+      base_name,
+      base_id,
+      plot_id,
+      name,
+      area_mu,
+      crop,
+      soil_humidity,
+      temperature,
+      radius_m,
+      ST_AsGeoJSON(geom) AS geojson
+    FROM fields
+  `;
+
+  connection.query(query, (err, results) => {
+    if (err) {
+      console.error('数据库查询失败:', err);
+      return res.status(500).json({ error: '数据库查询失败' });
+    }
+
+    try {
+      const features = results.map((row) => {
+        const { geojson, ...props } = row;
+        const geometry = parseDbGeoJSON(geojson);
+
+        return {
+          type: 'Feature',
+          properties: props,
+          geometry
+        };
+      });
+
+      res.json({ type: 'FeatureCollection', features });
+    } catch (parseErr) {
+      console.error('GeoJSON 解析失败:', parseErr);
+      res.status(500).json({ error: '数据格式转换错误' });
+    }
+  });
 });
 
-app.get('/api/buildings/:id', (req, res) => {
-  const id = Number(req.params.id);
-  const building = buildings.find((item) => item.id === id);
+// ========== 边界接口 ==========
+app.get('/api/borders', (req, res) => {
+  const query = `
+    SELECT
+      id,
+      adcode,
+      name,
+      level,
+      site,
+      ST_AsGeoJSON(center) AS center_geojson,
+      ST_AsGeoJSON(geom) AS geojson
+    FROM district_boundaries
+  `;
 
-  if (!building) {
-    return res.status(404).json({ message: '建筑不存在' });
-  }
+  connection.query(query, (err, results) => {
+    if (err) {
+      console.error('边界查询失败:', err);
+      return res.status(500).json({ error: '边界查询失败' });
+    }
 
-  return res.json(building);
+    try {
+      const features = results.map((row) => {
+        const { geojson, center_geojson, ...props } = row;
+        const geometry = parseDbGeoJSON(geojson);
+        const centerGeometry = parseDbGeoJSON(center_geojson);
+
+        if (centerGeometry && centerGeometry.type === 'Point') {
+          props.center = centerGeometry.coordinates;
+        }
+
+        return {
+          type: 'Feature',
+          properties: props,
+          geometry
+        };
+      });
+
+      res.json({ type: 'FeatureCollection', features });
+    } catch (parseErr) {
+      console.error('边界 GeoJSON 解析失败:', parseErr);
+      res.status(500).json({ error: '边界数据格式转换错误' });
+    }
+  });
+});
+// 关键词搜索接口（支持多字段模糊匹配，返回标准 GeoJSON）
+app.get('/api/query/:content', (req, res) => {
+  const { content } = req.params;
+  const keyword = `%${content}%`;
+
+  // 在以下字段中搜索：基地名称、地块名称、作物类型
+  const query = `
+    SELECT
+      id, type, base_name, base_id, plot_id, name,
+      area_mu, crop, soil_humidity, temperature, radius_m,
+      ST_AsGeoJSON(geom) AS geojson
+    FROM fields
+    WHERE
+      base_name LIKE ? OR
+      name LIKE ? OR
+      crop LIKE ?
+  `;
+
+  const params = [keyword, keyword, keyword];
+
+  connection.query(query, params, (err, results) => {
+    if (err) {
+      console.error('关键词查询失败:', err);
+      return res.status(500).json({ error: '查询失败' });
+    }
+
+    try {
+      const features = results.map(row => {
+        // 解析 GeoJSON 字符串为对象
+        let geomObj = row.geojson;
+        if (typeof geomObj === 'string') {
+          geomObj = JSON.parse(geomObj);
+        }
+
+        // 坐标调换：[lat, lng] → [lng, lat]（因数据库存储为 lat lng）
+        const convertCoords = (coords) => {
+          if (!coords || coords.length === 0) return [];
+          if (typeof coords[0] === 'number') {
+            return [coords[1], coords[0]];
+          }
+          return coords.map(convertCoords);
+        };
+        const correctedCoords = geomObj ? convertCoords(geomObj.coordinates) : [];
+
+        // 剔除 geojson 字段，保留业务属性
+        const { geojson, ...props } = row;
+
+        return {
+          type: 'Feature',
+          properties: props,
+          geometry: {
+            type: geomObj ? geomObj.type : 'Point',
+            coordinates: correctedCoords
+          }
+        };
+      });
+
+      res.json({
+        type: 'FeatureCollection',
+        features
+      });
+    } catch (parseErr) {
+      console.error('GeoJSON 转换失败:', parseErr);
+      res.status(500).json({ error: '数据格式转换错误' });
+    }
+  });
 });
 
+// ========== 启动服务 ==========
 app.listen(PORT, () => {
-  console.log(`Campus GIS backend running on http://localhost:${PORT}`);
+  console.log(`🚀 服务运行中 → http://localhost:${PORT}`);
+});
+
+// 防止未捕获的异步异常导致进程退出
+process.on('unhandledRejection', (reason) => {
+  console.error('未处理的 Promise 拒绝:', reason);
 });

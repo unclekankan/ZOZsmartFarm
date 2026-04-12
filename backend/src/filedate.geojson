@@ -1,0 +1,125 @@
+{
+  "type": "FeatureCollection",
+  "features": [
+    {
+  "type": "Feature",
+  "properties": { "type": "base_boundary", "base_name": "玉溪米心农业基地", "base_id": "base_01" },
+  "geometry": {
+    "type": "Polygon",
+    "coordinates": [[[105.65,30.17], [105.68,30.16], [105.71,30.165], [105.72,30.175], [105.70,30.185], [105.67,30.18], [105.65,30.17]]]
+        }
+    },
+    { "type": "Feature", "properties": { "type": "plot", "base_name": "玉溪米心农业基地", "plot_id": "YX-01", "name": "玉溪米心基地-1号", "area_mu": 8.5, "crop": "水稻", "soil_humidity": 72, "temperature": 23.2, "radius_m": 52 }, "geometry": { "type": "Point", "coordinates": [105.662,30.172] } },
+    { "type": "Feature", "properties": { "type": "plot", "base_name": "玉溪米心农业基地", "plot_id": "YX-02", "name": "玉溪米心基地-2号", "area_mu": 10.2, "crop": "玉米", "soil_humidity": 68, "temperature": 23.5, "radius_m": 58 }, "geometry": { "type": "Point", "coordinates": [105.675,30.168] } },
+    { "type": "Feature", "properties": { "type": "plot", "base_name": "玉溪米心农业基地", "plot_id": "YX-03", "name": "玉溪米心基地-3号", "area_mu": 7.8, "crop": "蔬菜", "soil_humidity": 75, "temperature": 22.8, "radius_m": 48 }, "geometry": { "type": "Point", "coordinates": [105.690,30.176] } },
+    { "type": "Feature", "properties": { "type": "plot", "base_name": "玉溪米心农业基地", "plot_id": "YX-04", "name": "玉溪米心基地-4号", "area_mu": 12.0, "crop": "水稻", "soil_humidity": 70, "temperature": 23.0, "radius_m": 62 }, "geometry": { "type": "Point", "coordinates": [105.683,30.180] } },
+    { "type": "Feature", "properties": { "type": "plot", "base_name": "玉溪米心农业基地", "plot_id": "YX-05", "name": "玉溪米心基地-5号", "area_mu": 9.3, "crop": "蔬菜", "soil_humidity": 73, "temperature": 23.4, "radius_m": 55 }, "geometry": { "type": "Point", "coordinates": [105.670,30.178] } },
+    { "type": "Feature", "properties": { "type": "plot", "base_name": "玉溪米心农业基地", "plot_id": "YX-06", "name": "玉溪米心基地-6号", "area_mu": 11.5, "crop": "玉米", "soil_humidity": 66, "temperature": 23.7, "radius_m": 60 }, "geometry": { "type": "Point", "coordinates": [105.697,30.170] } },
+    { "type": "Feature", "properties": { "type": "plot", "base_name": "玉溪米心农业基地", "plot_id": "YX-07", "name": "玉溪米心基地-7号", "area_mu": 8.9, "crop": "水稻", "soil_humidity": 74, "temperature": 22.9, "radius_m": 54 }, "geometry": { "type": "Point", "coordinates": [105.658,30.172] } },
+    { "type": "Feature", "properties": { "type": "plot", "base_name": "玉溪米心农业基地", "plot_id": "YX-08", "name": "玉溪米心基地-8号", "area_mu": 10.8, "crop": "蔬菜", "soil_humidity": 69, "temperature": 23.3, "radius_m": 59 }, "geometry": { "type": "Point", "coordinates": [105.704,30.178] } },
+    {
+  "type": "Feature",
+  "properties": { "type": "base_boundary", "base_name": "宝龙古溪北部农业区", "base_id": "base_03" },
+  "geometry": {
+    "type": "Polygon",
+    "coordinates": [[[105.78,30.18], [105.82,30.175], [105.86,30.185], [105.85,30.195], [105.81,30.20], [105.78,30.195], [105.78,30.18]]]
+      }
+  },
+   { "type": "Feature", "properties": { "type": "plot", "base_name": "宝龙古溪北部农业区", "plot_id": "BG-01", "name": "宝龙古溪基地-1号", "area_mu": 10.2, "crop": "水稻", "soil_humidity": 73, "temperature": 22.5, "radius_m": 58 }, "geometry": { "type": "Point", "coordinates": [105.795,30.185] } },
+{ "type": "Feature", "properties": { "type": "plot", "base_name": "宝龙古溪北部农业区", "plot_id": "BG-02", "name": "宝龙古溪基地-2号", "area_mu": 12.5, "crop": "玉米", "soil_humidity": 68, "temperature": 22.8, "radius_m": 64 }, "geometry": { "type": "Point", "coordinates": [105.812,30.182] } },
+{ "type": "Feature", "properties": { "type": "plot", "base_name": "宝龙古溪北部农业区", "plot_id": "BG-03", "name": "宝龙古溪基地-3号", "area_mu": 9.5, "crop": "蔬菜", "soil_humidity": 71, "temperature": 23.0, "radius_m": 56 }, "geometry": { "type": "Point", "coordinates": [105.830,30.190] } },
+{ "type": "Feature", "properties": { "type": "plot", "base_name": "宝龙古溪北部农业区", "plot_id": "BG-04", "name": "宝龙古溪基地-4号", "area_mu": 11.8, "crop": "水稻", "soil_humidity": 74, "temperature": 22.6, "radius_m": 62 }, "geometry": { "type": "Point", "coordinates": [105.845,30.188] } },
+{ "type": "Feature", "properties": { "type": "plot", "base_name": "宝龙古溪北部农业区", "plot_id": "BG-05", "name": "宝龙古溪基地-5号", "area_mu": 13.0, "crop": "柑橘", "soil_humidity": 65, "temperature": 23.2, "radius_m": 66 }, "geometry": { "type": "Point", "coordinates": [105.820,30.195] } },
+{ "type": "Feature", "properties": { "type": "plot", "base_name": "宝龙古溪北部农业区", "plot_id": "BG-06", "name": "宝龙古溪基地-6号", "area_mu": 10.5, "crop": "玉米", "soil_humidity": 69, "temperature": 22.9, "radius_m": 60 }, "geometry": { "type": "Point", "coordinates": [105.798,30.192] } },
+{ "type": "Feature", "properties": { "type": "plot", "base_name": "宝龙古溪北部农业区", "plot_id": "BG-07", "name": "宝龙古溪基地-7号", "area_mu": 12.0, "crop": "蔬菜", "soil_humidity": 70, "temperature": 23.1, "radius_m": 63 }, "geometry": { "type": "Point", "coordinates": [105.840,30.185] } },
+{ "type": "Feature", "properties": { "type": "plot", "base_name": "宝龙古溪北部农业区", "plot_id": "BG-08", "name": "宝龙古溪基地-8号", "area_mu": 9.8, "crop": "水稻", "soil_humidity": 72, "temperature": 22.7, "radius_m": 57 }, "geometry": { "type": "Point", "coordinates": [105.808,30.198] } },
+    {
+  "type": "Feature",
+  "properties": { "type": "base_boundary", "base_name": "寿桥小渡生态农业区", "base_id": "base_07" },
+  "geometry": {
+    "type": "Polygon",
+    "coordinates": [[[105.76,29.89], [105.80,29.88], [105.84,29.885], [105.85,29.895], [105.82,29.905], [105.78,29.90], [105.76,29.89]]]
+      }
+    },
+    { "type": "Feature", "properties": { "type": "plot", "base_name": "寿桥小渡生态农业区", "plot_id": "SX-01", "name": "寿桥小渡基地-1号", "area_mu": 10.2, "crop": "水稻", "soil_humidity": 76, "temperature": 22.5, "radius_m": 58 }, "geometry": { "type": "Point", "coordinates": [105.772,29.894] } },
+{ "type": "Feature", "properties": { "type": "plot", "base_name": "寿桥小渡生态农业区", "plot_id": "SX-02", "name": "寿桥小渡基地-2号", "area_mu": 12.0, "crop": "蔬菜", "soil_humidity": 72, "temperature": 22.8, "radius_m": 62 }, "geometry": { "type": "Point", "coordinates": [105.790,29.890] } },
+{ "type": "Feature", "properties": { "type": "plot", "base_name": "寿桥小渡生态农业区", "plot_id": "SX-03", "name": "寿桥小渡基地-3号", "area_mu": 9.5, "crop": "玉米", "soil_humidity": 74, "temperature": 22.6, "radius_m": 55 }, "geometry": { "type": "Point", "coordinates": [105.808,29.898] } },
+{ "type": "Feature", "properties": { "type": "plot", "base_name": "寿桥小渡生态农业区", "plot_id": "SX-04", "name": "寿桥小渡基地-4号", "area_mu": 13.5, "crop": "柑橘", "soil_humidity": 65, "temperature": 23.2, "radius_m": 66 }, "geometry": { "type": "Point", "coordinates": [105.825,29.892] } },
+{ "type": "Feature", "properties": { "type": "plot", "base_name": "寿桥小渡生态农业区", "plot_id": "SX-05", "name": "寿桥小渡基地-5号", "area_mu": 11.0, "crop": "水稻", "soil_humidity": 73, "temperature": 22.7, "radius_m": 59 }, "geometry": { "type": "Point", "coordinates": [105.798,29.900] } },
+{ "type": "Feature", "properties": { "type": "plot", "base_name": "寿桥小渡生态农业区", "plot_id": "SX-06", "name": "寿桥小渡基地-6号", "area_mu": 8.8, "crop": "蔬菜", "soil_humidity": 75, "temperature": 22.9, "radius_m": 52 }, "geometry": { "type": "Point", "coordinates": [105.815,29.900] } },
+{ "type": "Feature", "properties": { "type": "plot", "base_name": "寿桥小渡生态农业区", "plot_id": "SX-07", "name": "寿桥小渡基地-7号", "area_mu": 12.8, "crop": "柠檬", "soil_humidity": 62, "temperature": 23.5, "radius_m": 64 }, "geometry": { "type": "Point", "coordinates": [105.780,29.896] } },
+    {
+  "type": "Feature",
+  "properties": { "type": "base_boundary", "base_name": "太安柏梓南片农业区", "base_id": "base_05" },
+  "geometry": {
+    "type": "Polygon",
+    "coordinates": [[[105.75,30.03], [105.78,30.02], [105.81,30.025], [105.82,30.035], [105.79,30.04], [105.76,30.038], [105.75,30.03]]]
+      }
+    },
+    { "type": "Feature", "properties": { "type": "plot", "base_name": "太安柏梓南片农业区", "plot_id": "TA-01", "name": "太安柏梓南片-1号", "area_mu": 9.8, "crop": "蔬菜", "soil_humidity": 71, "temperature": 23.2, "radius_m": 56 }, "geometry": { "type": "Point", "coordinates": [105.762,30.032] } },
+    { "type": "Feature", "properties": { "type": "plot", "base_name": "太安柏梓南片农业区", "plot_id": "TA-02", "name": "太安柏梓南片-2号", "area_mu": 12.5, "crop": "柠檬", "soil_humidity": 60, "temperature": 24.1, "radius_m": 63 }, "geometry": { "type": "Point", "coordinates": [105.780,30.025] } },
+    { "type": "Feature", "properties": { "type": "plot", "base_name": "太安柏梓南片农业区", "plot_id": "TA-03", "name": "太安柏梓南片-3号", "area_mu": 11.0, "crop": "水稻", "soil_humidity": 74, "temperature": 22.8, "radius_m": 59 }, "geometry": { "type": "Point", "coordinates": [105.795,30.030] } },
+    { "type": "Feature", "properties": { "type": "plot", "base_name": "太安柏梓南片农业区", "plot_id": "TA-04", "name": "太安柏梓南片-4号", "area_mu": 14.3, "crop": "玉米", "soil_humidity": 67, "temperature": 23.5, "radius_m": 68 }, "geometry": { "type": "Point", "coordinates": [105.788,30.037] } },
+    { "type": "Feature", "properties": { "type": "plot", "base_name": "太安柏梓南片农业区", "plot_id": "TA-05", "name": "太安柏梓南片-5号", "area_mu": 8.5, "crop": "蔬菜", "soil_humidity": 73, "temperature": 23.0, "radius_m": 52 }, "geometry": { "type": "Point", "coordinates": [105.770,30.036] } },
+    { "type": "Feature", "properties": { "type": "plot", "base_name": "太安柏梓南片农业区", "plot_id": "TA-06", "name": "太安柏梓南片-6号", "area_mu": 13.2, "crop": "柠檬", "soil_humidity": 61, "temperature": 24.0, "radius_m": 65 }, "geometry": { "type": "Point", "coordinates": [105.802,30.028] } },
+    { "type": "Feature", "properties": { "type": "plot", "base_name": "太安柏梓南片农业区", "plot_id": "TA-07", "name": "太安柏梓南片-7号", "area_mu": 10.6, "crop": "水稻", "soil_humidity": 72, "temperature": 23.1, "radius_m": 58 }, "geometry": { "type": "Point", "coordinates": [105.775,30.028] } },
+   {
+  "type": "Feature",
+  "properties": { "type": "base_boundary", "base_name": "上和龙形生态农业区", "base_id": "base_06" },
+  "geometry": {
+    "type": "Polygon",
+    "coordinates": [[[105.85,30.12], [105.88,30.11], [105.91,30.115], [105.92,30.125], [105.89,30.135], [105.86,30.13], [105.85,30.12]]]
+      }
+    },
+    { "type": "Feature", "properties": { "type": "plot", "base_name": "上和龙形生态农业区", "plot_id": "SL-01", "name": "上和龙形基地-1号", "area_mu": 9.5, "crop": "水稻", "soil_humidity": 75, "temperature": 22.8, "radius_m": 55 }, "geometry": { "type": "Point", "coordinates": [105.862,30.122] } },
+{ "type": "Feature", "properties": { "type": "plot", "base_name": "上和龙形生态农业区", "plot_id": "SL-02", "name": "上和龙形基地-2号", "area_mu": 11.0, "crop": "玉米", "soil_humidity": 70, "temperature": 23.0, "radius_m": 58 }, "geometry": { "type": "Point", "coordinates": [105.878,30.118] } },
+{ "type": "Feature", "properties": { "type": "plot", "base_name": "上和龙形生态农业区", "plot_id": "SL-03", "name": "上和龙形基地-3号", "area_mu": 12.5, "crop": "蔬菜", "soil_humidity": 68, "temperature": 23.2, "radius_m": 62 }, "geometry": { "type": "Point", "coordinates": [105.895,30.125] } },
+{ "type": "Feature", "properties": { "type": "plot", "base_name": "上和龙形生态农业区", "plot_id": "SL-04", "name": "上和龙形基地-4号", "area_mu": 8.8, "crop": "水稻", "soil_humidity": 74, "temperature": 22.9, "radius_m": 52 }, "geometry": { "type": "Point", "coordinates": [105.885,30.132] } },
+{ "type": "Feature", "properties": { "type": "plot", "base_name": "上和龙形生态农业区", "plot_id": "SL-05", "name": "上和龙形基地-5号", "area_mu": 10.2, "crop": "柑橘", "soil_humidity": 63, "temperature": 23.5, "radius_m": 57 }, "geometry": { "type": "Point", "coordinates": [105.910,30.120] } },
+{ "type": "Feature", "properties": { "type": "plot", "base_name": "上和龙形生态农业区", "plot_id": "SL-06", "name": "上和龙形基地-6号", "area_mu": 13.0, "crop": "玉米", "soil_humidity": 69, "temperature": 23.1, "radius_m": 64 }, "geometry": { "type": "Point", "coordinates": [105.870,30.128] } },
+{ "type": "Feature", "properties": { "type": "plot", "base_name": "上和龙形生态农业区", "plot_id": "SL-07", "name": "上和龙形基地-7号", "area_mu": 11.5, "crop": "蔬菜", "soil_humidity": 71, "temperature": 23.3, "radius_m": 60 }, "geometry": { "type": "Point", "coordinates": [105.902,30.115] } },
+    {
+  "type": "Feature",
+  "properties": { "type": "base_boundary", "base_name": "柏梓崇龛柠檬特色基地", "base_id": "base_05" },
+  "geometry": {
+    "type": "Polygon",
+    "coordinates": [[[105.70,30.06], [105.74,30.05], [105.78,30.055], [105.79,30.065], [105.76,30.075], [105.73,30.07], [105.70,30.06]]]
+      }
+    },
+    { "type": "Feature", "properties": { "type": "plot", "base_name": "柏梓崇龛柠檬特色基地", "plot_id": "BC-01", "name": "柏梓崇龛基地-1号", "area_mu": 13.2, "crop": "柠檬", "soil_humidity": 58, "temperature": 24.5, "radius_m": 64 }, "geometry": { "type": "Point", "coordinates": [105.715,30.062] } },
+    { "type": "Feature", "properties": { "type": "plot", "base_name": "柏梓崇龛柠檬特色基地", "plot_id": "BC-02", "name": "柏梓崇龛基地-2号", "area_mu": 11.5, "crop": "柠檬", "soil_humidity": 60, "temperature": 24.3, "radius_m": 60 }, "geometry": { "type": "Point", "coordinates": [105.732,30.058] } },
+    { "type": "Feature", "properties": { "type": "plot", "base_name": "柏梓崇龛柠檬特色基地", "plot_id": "BC-03", "name": "柏梓崇龛基地-3号", "area_mu": 14.8, "crop": "柑橘", "soil_humidity": 62, "temperature": 24.0, "radius_m": 68 }, "geometry": { "type": "Point", "coordinates": [105.755,30.065] } },
+    { "type": "Feature", "properties": { "type": "plot", "base_name": "柏梓崇龛柠檬特色基地", "plot_id": "BC-04", "name": "柏梓崇龛基地-4号", "area_mu": 9.8, "crop": "柠檬", "soil_humidity": 57, "temperature": 24.6, "radius_m": 56 }, "geometry": { "type": "Point", "coordinates": [105.746,30.070] } },
+    { "type": "Feature", "properties": { "type": "plot", "base_name": "柏梓崇龛柠檬特色基地", "plot_id": "BC-05", "name": "柏梓崇龛基地-5号", "area_mu": 12.6, "crop": "蔬菜", "soil_humidity": 65, "temperature": 23.8, "radius_m": 62 }, "geometry": { "type": "Point", "coordinates": [105.770,30.060] } },
+    { "type": "Feature", "properties": { "type": "plot", "base_name": "柏梓崇龛柠檬特色基地", "plot_id": "BC-06", "name": "柏梓崇龛基地-6号", "area_mu": 10.3, "crop": "柠檬", "soil_humidity": 59, "temperature": 24.4, "radius_m": 58 }, "geometry": { "type": "Point", "coordinates": [105.724,30.066] } },
+    { "type": "Feature", "properties": { "type": "plot", "base_name": "柏梓崇龛柠檬特色基地", "plot_id": "BC-07", "name": "柏梓崇龛基地-7号", "area_mu": 15.0, "crop": "柑橘", "soil_humidity": 61, "temperature": 24.1, "radius_m": 70 }, "geometry": { "type": "Point", "coordinates": [105.763,30.070] } },
+    {
+  "type": "Feature",
+  "properties": { "type": "base_boundary", "base_name": "双江花岩生态农业区", "base_id": "base_06" },
+  "geometry": {
+    "type": "Polygon",
+    "coordinates": [[[105.75,30.10], [105.78,30.09], [105.81,30.095], [105.80,30.105], [105.77,30.11], [105.75,30.10]]]
+      }
+    },
+    { "type": "Feature", "properties": { "type": "plot", "base_name": "双江花岩生态农业区", "plot_id": "SH-01", "name": "双江花岩基地-1号", "area_mu": 9.5, "crop": "水稻", "soil_humidity": 72, "temperature": 23.2, "radius_m": 55 }, "geometry": { "type": "Point", "coordinates": [105.762,30.098] } },
+    { "type": "Feature", "properties": { "type": "plot", "base_name": "双江花岩生态农业区", "plot_id": "SH-02", "name": "双江花岩基地-2号", "area_mu": 11.0, "crop": "玉米", "soil_humidity": 68, "temperature": 23.5, "radius_m": 60 }, "geometry": { "type": "Point", "coordinates": [105.780,30.095] } },
+    { "type": "Feature", "properties": { "type": "plot", "base_name": "双江花岩生态农业区", "plot_id": "SH-03", "name": "双江花岩基地-3号", "area_mu": 8.2, "crop": "蔬菜", "soil_humidity": 74, "temperature": 22.9, "radius_m": 50 }, "geometry": { "type": "Point", "coordinates": [105.795,30.102] } },
+    { "type": "Feature", "properties": { "type": "plot", "base_name": "双江花岩生态农业区", "plot_id": "SH-04", "name": "双江花岩基地-4号", "area_mu": 12.3, "crop": "柑橘", "soil_humidity": 62, "temperature": 23.8, "radius_m": 64 }, "geometry": { "type": "Point", "coordinates": [105.770,30.106] } },
+    { "type": "Feature", "properties": { "type": "plot", "base_name": "双江花岩生态农业区", "plot_id": "SH-05", "name": "双江花岩基地-5号", "area_mu": 10.5, "crop": "水稻", "soil_humidity": 71, "temperature": 23.1, "radius_m": 58 }, "geometry": { "type": "Point", "coordinates": [105.788,30.105] } },
+    { "type": "Feature", "properties": { "type": "plot", "base_name": "双江花岩生态农业区", "plot_id": "SH-06", "name": "双江花岩基地-6号", "area_mu": 9.0, "crop": "蔬菜", "soil_humidity": 73, "temperature": 23.0, "radius_m": 52 }, "geometry": { "type": "Point", "coordinates": [105.759,30.103] } },
+    {
+  "type": "Feature",
+  "properties": { "type": "base_boundary", "base_name": "崇龛花岩粮油基地", "base_id": "base_06" },
+  "geometry": {
+    "type": "Polygon",
+    "coordinates": [[[105.58,30.13], [105.62,30.12], [105.65,30.125], [105.66,30.135], [105.63,30.145], [105.60,30.14], [105.58,30.13]]]
+      }
+    },
+    { "type": "Feature", "properties": { "type": "plot", "base_name": "崇龛花岩粮油基地", "plot_id": "CH-01", "name": "崇龛花岩基地-1号", "area_mu": 14.0, "crop": "水稻", "soil_humidity": 75, "temperature": 23.0, "radius_m": 68 }, "geometry": { "type": "Point", "coordinates": [105.595,30.132] } },
+    { "type": "Feature", "properties": { "type": "plot", "base_name": "崇龛花岩粮油基地", "plot_id": "CH-02", "name": "崇龛花岩基地-2号", "area_mu": 12.5, "crop": "玉米", "soil_humidity": 70, "temperature": 23.5, "radius_m": 63 }, "geometry": { "type": "Point", "coordinates": [105.612,30.128] } },
+    { "type": "Feature", "properties": { "type": "plot", "base_name": "崇龛花岩粮油基地", "plot_id": "CH-03", "name": "崇龛花岩基地-3号", "area_mu": 10.8, "crop": "水稻", "soil_humidity": 73, "temperature": 23.2, "radius_m": 58 }, "geometry": { "type": "Point", "coordinates": [105.630,30.135] } },
+    { "type": "Feature", "properties": { "type": "plot", "base_name": "崇龛花岩粮油基地", "plot_id": "CH-04", "name": "崇龛花岩基地-4号", "area_mu": 13.2, "crop": "蔬菜", "soil_humidity": 68, "temperature": 23.8, "radius_m": 64 }, "geometry": { "type": "Point", "coordinates": [105.625,30.142] } },
+    { "type": "Feature", "properties": { "type": "plot", "base_name": "崇龛花岩粮油基地", "plot_id": "CH-05", "name": "崇龛花岩基地-5号", "area_mu": 11.0, "crop": "玉米", "soil_humidity": 72, "temperature": 23.4, "radius_m": 59 }, "geometry": { "type": "Point", "coordinates": [105.608,30.140] } },
+    { "type": "Feature", "properties": { "type": "plot", "base_name": "崇龛花岩粮油基地", "plot_id": "CH-06", "name": "崇龛花岩基地-6号", "area_mu": 9.5, "crop": "蔬菜", "soil_humidity": 76, "temperature": 22.9, "radius_m": 55 }, "geometry": { "type": "Point", "coordinates": [105.610,30.134] } }
+    ]
+}

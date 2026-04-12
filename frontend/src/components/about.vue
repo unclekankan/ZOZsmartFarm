@@ -48,7 +48,7 @@
 			</section>
 
 			<section class="panel">
-				<div class="panel-title">当前能力</div>
+				<div class="panel-title">当前功能</div>
 				<div class="feature-grid">
 					<div class="feature-item">
 						<div class="feature-name">地图与图层展示</div>
