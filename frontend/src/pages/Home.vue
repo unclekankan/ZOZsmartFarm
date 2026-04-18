@@ -65,7 +65,7 @@ onMounted( async () => {
     //添加地形
     // terrainProvider: await Cesium.createWorldTerrainAsync(),
   })
-
+ senceStore.setViewer(viewer);
 viewer.camera.setView({
   destination: Cesium.Cartesian3.fromDegrees(104.675, 30.0935, 60000),
   orientation: {
@@ -81,6 +81,13 @@ viewer.camera.setView({
   strokeWidth: 2
 });
 viewer.dataSources.add(dataSource);
+dataSource.entities.values.forEach((entity) => {
+  if (entity.polygon) {
+    entity.polygon.outlineWidth = new Cesium.CallbackProperty(() => 2, false);
+    entity.polygon.extrudedHeight = 50; // 设置挤压高度，形成3D效果
+    entity.polygon.material = Cesium.Color.PINK.withAlpha(0.2);
+  }
+})
 // 加载地块GeoJSON数据
 const lotDataSource = await Cesium.GeoJsonDataSource.load('http://127.0.0.1:8000/api/feature', {
   stroke: Cesium.Color.YELLOW,
@@ -128,9 +135,9 @@ function addCylinderPrimitive(viewer:any, position: any, radius: number, height:
   return primitive;
 }
 // 创建随机闪烁材质的函数
-function createRandomBlinkingMaterial(frequency = 2.0) {
+function createRandomBlinkingMaterial(frequency = 2.0,color = Cesium.Color.RED) {
   let lastIndex = -1;
-  const colors = [Cesium.Color.RED,Cesium.Color.WHEAT];
+  const colors = [color,Cesium.Color.WHEAT];
   return new Cesium.ColorMaterialProperty(
     new Cesium.CallbackProperty(() => {
       const now = Date.now();
@@ -200,12 +207,17 @@ clickHandler.setInputAction((movement: any) => {
   if (!Cesium.defined(pickedObject)) {
     return
   }
-
+  console.log(pickedObject);
+  
   // Cesium 的拾取结果字段是 primitive（小写），不是 Primitive
   const pickedPrimitive = (pickedObject as any).primitive
-  if (pickedPrimitive instanceof Cesium.Primitive) {
-    
-    
+  if (pickedPrimitive instanceof Cesium.Primitive && pickedObject.id && !pickedObject.id.id) {
+    const sestatus = ()=>{
+      const moisture = pickedObject.id.properties.soil_humidity?.getValue() || 0
+      if(moisture < 30) return 'critical'
+      else if(moisture < 60) return 'warning'
+      else return 'normal'
+    }
     senceStore.setContent({
       name: pickedObject.id.properties.name?.getValue() || '未知地块',
       crop: pickedObject.id.properties.crop?.getValue() || '未知作物',
@@ -214,9 +226,12 @@ clickHandler.setInputAction((movement: any) => {
       code: pickedObject.id.properties.plot_id?.getValue() || '未知ID',
       moisture: pickedObject.id.properties.soil_humidity?.getValue() || '未知湿度',
       temperature: pickedObject.id.properties.temperature?.getValue() || '未知温度',
+      status: sestatus()
     })
+    senceStore.scence = 0
   }
 }, Cesium.ScreenSpaceEventType.LEFT_CLICK)
+
 // 固定视角
 // const controller = viewer.scene.screenSpaceCameraController;
 // controller.enableRotate = false;
@@ -224,7 +239,9 @@ clickHandler.setInputAction((movement: any) => {
 // controller.enableTilt = false;
 // controller.enableTranslate = false;
   window.addEventListener('resize', updateScreenScale)
+  //
 })
+// watch(()=>senceStore.content.status,(newstatus)=>{})
 watch(()=> senceStore.location, (newLocation) => {
   if (viewer && newLocation) {
     viewer.camera.flyTo({
@@ -245,7 +262,6 @@ onUnmounted(() => {
     clickHandler.destroy()
     clickHandler = null
   }
-
   if (viewer && !viewer.isDestroyed()) {
     viewer.destroy()
   }

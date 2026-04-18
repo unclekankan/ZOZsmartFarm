@@ -7,7 +7,7 @@
           v-for="item in group.items"
           :key="item.value"
           class="layer-card"
-          @click="selectedLayer = item.value"
+          @click="switchMapSource(item.value as MapSourceKey)"
         >
           <img :src="item.image" :alt="item.label" />
           <h1>{{ item.label }}</h1>
@@ -19,12 +19,17 @@
 </template>
 
 <script lang="ts" setup>
-import { ref } from 'vue'
+import { ref , onMounted } from 'vue'
+import * as Cesium from 'cesium'
+//@ts-ignore
 import darkImage from '../assets/images/dark.png'
+//@ts-ignore
 import photoImage from '../assets/images/photo.jpg'
+//@ts-ignore
 import shilianImage from '../assets/images/shilian.jpg'
+//@ts-ignore
 import terrianImage from '../assets/images/terrian.jpg'
-
+import { useSenceStore } from '../stores/index'
 const selectedLayer = ref('dark')
 
 const layerGroups = [
@@ -32,19 +37,146 @@ const layerGroups = [
     name: '天地图',
     items: [
       { label: '深色底图', value: 'dark', image: darkImage },
-      { label: '影像底图', value: 'photo', image: photoImage },
-      { label: '矢量底图', value: 'shilian', image: shilianImage },
+      { label: '影像底图', value: 'tianditu_satellite', image: photoImage },
+      { label: '矢量底图', value: 'tianditu_vector', image: shilianImage },
       { label: '地形晕渲', value: 'terrian', image: terrianImage }
     ]
   },
   {
     name: '高德地图',
     items: [
-      { label: '深色底图', value: 'gd_dark', image: darkImage },
-      { label: '矢量底图', value: 'gd_shilian', image: shilianImage }
+      { label: '深色底图', value: 'dark', image: darkImage },
+      { label: '矢量底图', value: 'gd_vetor', image: shilianImage }
     ]
   }
 ]
+const senceStore = useSenceStore();
+const YOUR_TIANDITU_KEY = "f3d29392f79e17190742644052afc5bc"; // 替换成你自己的key
+
+// 图源配置（单选）
+export type MapSourceKey = "tianditu_satellite" | "tianditu_vector" | "dark" | "gd_vetor" | "terrian";
+
+interface MapSource {
+  name: string;
+  url?: string;
+  layers: (() => any)[];
+}
+
+const mapSources: Record<MapSourceKey, MapSource> = {
+  dark:{
+      name:"深色底图",
+      layers:[
+        () =>
+        new Cesium.UrlTemplateImageryProvider({
+              url: 'https://{s}.basemaps.cartocdn.com/dark_nolabels/{z}/{x}/{y}.png',
+              subdomains: ['a', 'b', 'c', 'd'],
+              credit: '© <a href="https://www.carto.com/">CartoDB</a>'
+              })
+            ]
+  },
+  tianditu_satellite: {
+    name: "卫星影像",
+    layers: [
+      // 影像底图
+      () =>
+        new Cesium.WebMapTileServiceImageryProvider({
+          url: `http://t0.tianditu.gov.cn/img_w/wmts?tk=${YOUR_TIANDITU_KEY}`,
+          layer: "img",
+          style: "default",
+          tileMatrixSetID: "w",
+          format: "tiles",
+        }),
+      // 注记层（必须放在底图上面）
+      () =>
+        new Cesium.WebMapTileServiceImageryProvider({
+          url: `http://t0.tianditu.gov.cn/cia_w/wmts?tk=${YOUR_TIANDITU_KEY}`,
+          layer: "cia",
+          style: "default",
+          tileMatrixSetID: "w",
+          format: "tiles",
+        }),
+    ],
+  },
+  tianditu_vector: {
+    name: "矢量地图",
+    layers: [
+      () =>
+        new Cesium.WebMapTileServiceImageryProvider({
+          url: `https://t0.tianditu.gov.cn/vec_w/wmts?tk=${YOUR_TIANDITU_KEY}`,
+          layer: "vec",
+          style: "default",
+          tileMatrixSetID: "w",
+          format: "tiles",
+        }),
+      () =>
+        new Cesium.WebMapTileServiceImageryProvider({
+          url: `http://t0.tianditu.gov.cn/cva_w/wmts?tk=${YOUR_TIANDITU_KEY}`,
+          layer: "cva",
+          style: "default",
+          tileMatrixSetID: "w",
+          format: "tiles",
+        }),
+    ],
+  },
+  terrian: {
+    name: "地形晕渲",
+    layers: [
+      () =>
+      new Cesium.WebMapTileServiceImageryProvider({
+        url: 'http://t0.tianditu.gov.cn/ter_w/wmts?tk=f3d29392f79e17190742644052afc5bc',
+        layer: 'ter',
+        style: 'default',
+        tileMatrixSetID: 'w',
+        format: 'tiles',
+      }),
+      () =>
+      new Cesium.WebMapTileServiceImageryProvider({
+        url: 'http://t0.tianditu.gov.cn/cta_w/wmts?tk=f3d29392f79e17190742644052afc5bc',
+        layer: 'cta',
+        style: 'default',
+        tileMatrixSetID: 'w',
+        format: 'tiles',
+      }),
+    ],
+      },
+  gd_vetor: {
+    name: "高德地图",
+    layers: [
+      () =>
+        new Cesium.UrlTemplateImageryProvider({
+          url: "https://webrd01.is.autonavi.com/appmaptile?lang=zh_cn&size=1&scale=1&style=8&x={x}&y={y}&z={z}",
+          subdomains: ["01", "02", "03", "04"],
+          credit: "高德地图",
+        }),
+    ],
+  }
+};
+// 当前激活的图源key
+
+// 切换图源（单选）
+const switchMapSource = async (sourceKey: MapSourceKey) => {
+  selectedLayer.value = sourceKey; // 更新选中状态
+  const viewer = senceStore.getViewer();
+  if (!viewer) return;
+
+  const source = mapSources[sourceKey];
+  if (!source) return;
+
+  // 1. 移除所有现有影像图层
+  viewer.imageryLayers.removeAll();
+
+  // 2. 添加新图源的所有图层（按顺序，先添加底图，后添加注记）
+  source.layers.forEach((createProvider: any) => {
+    const provider = createProvider();
+    viewer.imageryLayers.addImageryProvider(provider);
+  });
+
+  senceStore.activeSource = sourceKey;
+};
+onMounted(() => {
+  selectedLayer.value = senceStore.activeSource; // 默认选中当前激活的图源
+
+})
 </script>
 
 <style scoped lang="scss">

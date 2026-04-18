@@ -8,8 +8,8 @@
         :key="item.value"
         type="button"
         class="weather-item"
-        :class="{ active: currentWeather === item.value }"
-        @click="currentWeather = item.value"
+        :class="{ active: senceStore.currentWeather === item.value }"
+        @click="senceStore.currentWeather = item.value"
       >
         <span class="label">{{ item.label }}</span>
         <span class="desc">{{ item.desc }}</span>
@@ -19,8 +19,9 @@
 </template>
 
 <script lang="ts" setup>
-import { ref } from 'vue'
-
+import { ref , onMounted , watch} from 'vue'
+import { useSenceStore } from '../stores/index'
+const senceStore = useSenceStore()
 type WeatherType = 'snow' | 'rain' | 'fog' | 'clear'
 
 type WeatherItem = {
@@ -28,9 +29,12 @@ type WeatherItem = {
   value: WeatherType
   desc: string
 }
-
-const currentWeather = ref<WeatherType>('clear')
-
+onMounted(() => {
+  // 监听天气变化
+  watch(() => senceStore.currentWeather, (newWeather) => {
+    senceStore.changeweather(newWeather)
+  })
+})
 const weatherItems: WeatherItem[] = [
   { label: '雪天', value: 'snow', desc: '低温降雪模拟' },
   { label: '雨天', value: 'rain', desc: '中雨云层效果' },

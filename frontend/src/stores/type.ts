@@ -6,4 +6,5 @@ export type SceneContent = {
   crop: string;
   moisture: number;
   temperature: number;
+  status: string;
 };
