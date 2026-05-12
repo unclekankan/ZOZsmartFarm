@@ -3,101 +3,134 @@
 		<div class="name">分析</div>
 
 		<div class="analysis-scroll">
-			<section class="panel">
-				<div class="panel-title">缓冲区分析</div>
+			<section class="panel-container">
+				<button
+					type="button"
+					class="panel-header"
+					:class="{ active: activePanel === 'buffer' }"
+					@click="togglePanel('buffer')"
+				>
+					<span class="panel-title">缓冲区分析</span>
+				</button>
 
-				<div class="buffer-row">
-					<button
-						type="button"
-						class="action-btn primary"
-						:class="{ active: bufferActive }"
-						@click="toggleBufferMode"
-					>
-						{{ bufferActive ? '退出缓冲区分析' : '缓冲区分析' }}
-					</button>
-					<input
-						v-model.number="bufferRadius"
-						class="radius-input"
-						type="number"
-						min="1"
-						placeholder="半径(米)"
-					/>
-					<button type="button" class="action-btn" @click="createBuffer">
-						生成
-					</button>
-				</div>
+				<div class="panel-content-wrapper" :class="{ 'is-open': activePanel === 'buffer' }">
+					<div class="panel-content">
+						<div class="buffer-row">
+							<button
+								type="button"
+								class="action-btn primary"
+								:class="{ active: bufferActive }"
+								@click="toggleBufferMode"
+							>
+								{{ bufferActive ? '退出缓冲区分析' : '开始分析' }}
+							</button>
+							<input
+								v-model.number="bufferRadius"
+								class="radius-input"
+								type="number"
+								min="1"
+								placeholder="半径(米)"
+							/>
+							<button type="button" class="action-btn" @click="createBuffer">
+								生成
+							</button>
+						</div>
 
-				<div class="tip-row">
-					{{ bufferTip }}
-				</div>
+						<div class="tip-row">
+							{{ bufferTip }}
+						</div>
 
-				<div class="buffer-preview">
-					<div class="kv-item">
-						<span>目标地块</span>
-						<span>{{ selectedFeatureName }}</span>
-					</div>
-					<div class="kv-item">
-						<span>缓冲半径</span>
-						<span>{{ lastBufferRadius }} m</span>
-					</div>
-					<div class="kv-item">
-						<span>GeoJSON状态</span>
-						<span>{{ bufferGeojsonReady ? '已生成' : '未生成' }}</span>
+						<div class="buffer-preview">
+							<div class="kv-item">
+								<span>目标地块</span>
+								<span>{{ selectedFeatureName }}</span>
+							</div>
+							<div class="kv-item">
+								<span>缓冲半径</span>
+								<span>{{ lastBufferRadius }} m</span>
+							</div>
+							<div class="kv-item">
+								<span>GeoJSON状态</span>
+								<span>{{ bufferGeojsonReady ? '已生成' : '未生成' }}</span>
+							</div>
+						</div>
 					</div>
 				</div>
 			</section>
 
-			<section class="panel">
-				<div class="panel-title">作物长势对比</div>
+			<section class="panel-container">
+				<button
+					type="button"
+					class="panel-header"
+					:class="{ active: activePanel === 'compare' }"
+					@click="togglePanel('compare')"
+				>
+					<span class="panel-title">作物长势对比</span>
+				</button>
 
-				<div class="compare-row">
-					<select v-model="plotA" class="selector">
-						<option v-for="item in plots" :key="`a-${item}`" :value="item">
-							{{ item }}
-						</option>
-					</select>
-					<select v-model="plotB" class="selector">
-						<option v-for="item in plots" :key="`b-${item}`" :value="item">
-							{{ item }}
-						</option>
-					</select>
-					<button type="button" class="action-btn" @click="updateCompareChart">
-						对比
-					</button>
+				<div class="panel-content-wrapper" :class="{ 'is-open': activePanel === 'compare' }">
+					<div class="panel-content">
+						<div class="compare-row">
+							<select v-model="plotA" class="selector">
+								<option v-for="item in plots" :key="`a-${item}`" :value="item">
+									{{ item }}
+								</option>
+							</select>
+							<select v-model="plotB" class="selector">
+								<option v-for="item in plots" :key="`b-${item}`" :value="item">
+									{{ item }}
+								</option>
+							</select>
+							<button type="button" class="action-btn" @click="updateCompareChart">
+								对比
+							</button>
+						</div>
+
+						<div ref="compareChartRef" class="chart-box"></div>
+					</div>
 				</div>
-
-				<div ref="compareChartRef" class="chart-box"></div>
 			</section>
 
-			<section class="panel">
-				<div class="panel-title">热力图查看</div>
+			<section class="panel-container">
+				<button
+					type="button"
+					class="panel-header"
+					:class="{ active: activePanel === 'heat' }"
+					@click="togglePanel('heat')"
+				>
+					<span class="panel-title">热力图查看</span>
+				</button>
 
-				<div class="heat-row">
-					<button
-						type="button"
-						class="action-btn"
-						:class="{ active: heatmapVisible }"
-						@click="toggleHeatmap"
-					>
-						{{ heatmapVisible ? '隐藏热力图' : '显示热力图' }}
-					</button>
-					<button type="button" class="action-btn" @click="refreshHeatmapData">
-						刷新模拟数据
-					</button>
-				</div>
+				<div class="panel-content-wrapper" :class="{ 'is-open': activePanel === 'heat' }">
+					<div class="panel-content">
+						<div class="heat-row">
+							<button
+								type="button"
+								class="action-btn"
+								:class="{ active: heatmapVisible }"
+								@click="toggleHeatmap"
+							>
+								{{ heatmapVisible ? '隐藏热力图' : '显示热力图' }}
+							</button>
+							<button type="button" class="action-btn" @click="refreshHeatmapData">
+								刷新模拟数据
+							</button>
+						</div>
 
-				<div class="heat-preview">
-					<div class="kv-item">
-						<span>状态</span>
-						<span>{{ heatmapVisible ? '显示中' : '未显示' }}</span>
-					</div>
-					<div class="kv-item">
-						<span>点位数量</span>
-						<span>{{ heatmapPoints.length }}</span>
-					</div>
-					<div class="kv-item">
-						<span>最大权重</span>
-						<span>{{ maxHeatWeight }}</span>
+						<div class="heat-preview">
+							<div class="kv-item">
+								<span>状态</span>
+								<span>{{ heatmapVisible ? '显示中' : '未显示' }}</span>
+							</div>
+							<div class="kv-item">
+								<span>点位数量</span>
+								<span>{{ heatmapPoints.length }}</span>
+							</div>
+							<div class="kv-item">
+								<span>最大权重</span>
+								<span>{{ maxHeatWeight }}</span>
+							</div>
+						</div>
 					</div>
 				</div>
 			</section>
@@ -109,6 +142,10 @@
 import { computed, nextTick, onMounted, onUnmounted, ref } from 'vue'
 import * as echarts from 'echarts'
 import type { ECharts, EChartsOption } from 'echarts'
+import * as Cesium from 'cesium'
+import { useSenceStore } from '@/stores'
+
+const senceStore = useSenceStore()
 
 type HeatPoint = {
 	lng: number
@@ -152,21 +189,96 @@ const maxHeatWeight = computed(() => {
 	return Math.max(...heatmapPoints.value.map((item) => item.weight))
 })
 
+const activePanel = ref<string>('buffer')
+
+const togglePanel = (panel: string) => {
+	activePanel.value = activePanel.value === panel ? '' : panel
+	if (activePanel.value === 'compare') {
+		// allow the DOM animation to step, then resize chart
+		setTimeout(() => {
+			resizeChart()
+		}, 310)
+	}
+}
+
+let bufferHandler: Cesium.ScreenSpaceEventHandler | null = null;
+let bufferCenterEntity: Cesium.Entity | null = null;
+let bufferEllipseEntity: Cesium.Entity | null = null;
+let selectedCartesian: Cesium.Cartesian3 | null = null;
+
+const clearBufferEntities = () => {
+	const viewer = senceStore.getViewer();
+	if (bufferHandler) {
+		bufferHandler.destroy();
+		bufferHandler = null;
+	}
+	if (viewer) {
+		if (bufferCenterEntity) viewer.entities.remove(bufferCenterEntity);
+		if (bufferEllipseEntity) viewer.entities.remove(bufferEllipseEntity);
+	}
+	bufferCenterEntity = null;
+	bufferEllipseEntity = null;
+	selectedCartesian = null;
+}
+
 const toggleBufferMode = () => {
+	const viewer = senceStore.getViewer();
 	bufferActive.value = !bufferActive.value
 
 	if (bufferActive.value) {
-		selectedFeatureName.value = '2号地块'
+		selectedFeatureName.value = '未选择'
 		bufferTip.value = '已激活：请在地图点击目标地块，然后输入半径并点击生成。'
+		
+		if (viewer) {
+			bufferHandler = new Cesium.ScreenSpaceEventHandler(viewer.scene.canvas);
+			bufferHandler.setInputAction((event: any) => {
+				let cartesian = null;
+				if (viewer.scene.pickPositionSupported) {
+					cartesian = viewer.scene.pickPosition(event.position);
+				}
+				if (!cartesian) {
+					const ray = viewer.camera.getPickRay(event.position);
+					if (ray) cartesian = viewer.scene.globe.pick(ray, viewer.scene);
+				}
+				if (!cartesian) {
+					cartesian = viewer.camera.pickEllipsoid(event.position, viewer.scene.globe.ellipsoid);
+				}
+				if (cartesian) {
+					selectedCartesian = cartesian;
+					const cartographic = Cesium.Cartographic.fromCartesian(cartesian);
+					const lon = Cesium.Math.toDegrees(cartographic.longitude).toFixed(4);
+					const lat = Cesium.Math.toDegrees(cartographic.latitude).toFixed(4);
+					selectedFeatureName.value = `📍 点 (${lon}, ${lat})`;
+					
+					if (bufferCenterEntity) viewer.entities.remove(bufferCenterEntity);
+					bufferCenterEntity = viewer.entities.add({
+						position: cartesian,
+						point: {
+							color: Cesium.Color.RED,
+							pixelSize: 10,
+							outlineColor: Cesium.Color.WHITE,
+							outlineWidth: 2,
+							disableDepthTestDistance: Number.POSITIVE_INFINITY
+						}
+					});
+				}
+			}, Cesium.ScreenSpaceEventType.LEFT_CLICK);
+		}
 		return
 	}
 
 	bufferTip.value = '已退出缓冲区分析模式。'
+	clearBufferEntities();
 }
 
 const createBuffer = () => {
 	if (!bufferActive.value) {
-		bufferTip.value = '请先点击“缓冲区分析”进入分析模式。'
+		bufferTip.value = '请先点击“开始分析”进入分析模式。'
+		return
+	}
+
+	if (!selectedCartesian) {
+		bufferTip.value = '请先在地图上点击选择缓冲中心点。'
 		return
 	}
 
@@ -175,9 +287,35 @@ const createBuffer = () => {
 		return
 	}
 
+	const viewer = senceStore.getViewer();
+	if (viewer) {
+		if (bufferEllipseEntity) viewer.entities.remove(bufferEllipseEntity);
+		bufferEllipseEntity = viewer.entities.add({
+			position: selectedCartesian,
+			ellipse: {
+				semiMinorAxis: bufferRadius.value,
+				semiMajorAxis: bufferRadius.value,
+				material: Cesium.Color.YELLOW.withAlpha(0.4),
+				outline: true,
+				outlineColor: Cesium.Color.YELLOW
+			}
+		});
+		
+		const cartographic = Cesium.Cartographic.fromCartesian(selectedCartesian);
+		const lon = Cesium.Math.toDegrees(cartographic.longitude);
+		const lat = Cesium.Math.toDegrees(cartographic.latitude);
+		// 将相机提升高度以便俯视缓冲区，限制最小高度避免钻地
+		const alt = cartographic.height + bufferRadius.value * 4.0;
+		
+		viewer.camera.flyTo({
+            destination: Cesium.Cartesian3.fromDegrees(lon, lat, Math.max(alt, bufferRadius.value * 2.5)),
+			duration: 1.5
+        });
+	}
+
 	lastBufferRadius.value = bufferRadius.value
 	bufferGeojsonReady.value = true
-	bufferTip.value = `已生成 ${selectedFeatureName.value} 的 ${bufferRadius.value} 米缓冲区。`
+	bufferTip.value = `已生成缓冲区域，半径：${bufferRadius.value} 米。`
 }
 
 const getCompareOption = (): EChartsOption => {
@@ -238,18 +376,67 @@ const updateCompareChart = () => {
 	}
 }
 
+let heatEntities: Cesium.Entity[] = []
+
+const renderHeatmapCesium = () => {
+	const viewer = senceStore.getViewer();
+	if (!viewer) return;
+	
+	// Clear existing
+	heatEntities.forEach(e => viewer.entities.remove(e));
+	heatEntities = [];
+	
+	if (!heatmapVisible.value) return;
+	
+	const max = maxHeatWeight.value || 1;
+	
+	heatmapPoints.value.forEach(p => {
+		const ratio = p.weight / max; // 0 to 1
+		// 绿色到红色的热力图映射, 权重越高偏红, 透明度越大
+		const hue = (1 - Math.pow(ratio, 0.5)) * 0.35; 
+		const color = Cesium.Color.fromHsl(hue, 1.0, 0.55).withAlpha(ratio * 0.5 + 0.15);
+		
+		const entity = viewer.entities.add({
+			position: Cesium.Cartesian3.fromDegrees(p.lng, p.lat),
+			ellipse: {
+				semiMinorAxis: 1000 + ratio * 1500,
+				semiMajorAxis: 1000 + ratio * 1500,
+				material: color
+			}
+		});
+		heatEntities.push(entity);
+	});
+	
+	if (heatEntities.length > 0) {
+		viewer.camera.flyTo({
+			destination: Cesium.Cartesian3.fromDegrees(105.84, 30.19, 80000),
+			duration: 2
+		});
+	}
+}
+
 const refreshHeatmapData = () => {
 	const points: HeatPoint[] = []
 
-	for (let i = 0; i < 80; i += 1) {
+	// 围绕潼南区中心 (105.840, 30.191) 等范围生成密集热力点
+	for (let i = 0; i < 200; i += 1) {
+		const angle = Math.random() * Math.PI * 2;
+		const r = Math.sqrt(Math.random()); // 使点稍微均匀分布在圆内
+		const lonOffset = r * Math.cos(angle) * 0.18; // 约15-20公里半径
+		const latOffset = r * Math.sin(angle) * 0.14; 
+		
 		points.push({
-			lng: Number((106.2 + Math.random() * 0.35).toFixed(6)),
-			lat: Number((29.2 + Math.random() * 0.25).toFixed(6)),
-			weight: Math.floor(Math.random() * 100)
+			lng: Number((105.84 + lonOffset).toFixed(6)),
+			lat: Number((30.19 + latOffset).toFixed(6)),
+			weight: Math.floor(10 + Math.random() * 90)
 		})
 	}
 
 	heatmapPoints.value = points
+	
+	if (heatmapVisible.value) {
+		renderHeatmapCesium();
+	}
 }
 
 const toggleHeatmap = () => {
@@ -257,6 +444,8 @@ const toggleHeatmap = () => {
 
 	if (heatmapVisible.value && heatmapPoints.value.length === 0) {
 		refreshHeatmapData()
+	} else {
+		renderHeatmapCesium()
 	}
 }
 
@@ -280,6 +469,12 @@ onUnmounted(() => {
 	window.removeEventListener('resize', resizeChart)
 	compareChart?.dispose()
 	compareChart = null
+	
+	clearBufferEntities()
+	const viewer = senceStore.getViewer()
+	if (viewer) {
+		heatEntities.forEach(e => viewer.entities.remove(e))
+	}
 })
 </script>
 
@@ -324,12 +519,29 @@ onUnmounted(() => {
 		}
 	}
 
-	.panel {
+	.panel-container {
 		border-radius: 12px;
 		border: 1px solid rgba(90, 205, 255, 0.35);
 		background: linear-gradient(180deg, rgba(3, 32, 130, 0.52), rgba(2, 22, 97, 0.36));
-		padding: 1vh 0.6vw;
 		box-shadow: inset 0 0 14px rgba(0, 120, 208, 0.2);
+		overflow: hidden;
+		flex-shrink: 0;
+	}
+
+	.panel-header {
+		width: 100%;
+		padding: 1.2vh 0.6vw;
+		text-align: left;
+		background: transparent;
+		border: none;
+		cursor: pointer;
+		display: flex;
+		align-items: center;
+		transition: all 0.25s ease;
+
+		&:hover, &.active {
+			background: rgba(10, 86, 206, 0.3);
+		}
 	}
 
 	.panel-title {
@@ -337,6 +549,24 @@ onUnmounted(() => {
 		font-size: 1.02em;
 		border-left: 3px solid rgba(72, 221, 255, 0.95);
 		padding-left: 0.42vw;
+		font-weight: bold;
+	}
+
+	.panel-content-wrapper {
+		display: grid;
+		grid-template-rows: 0fr;
+		transition: grid-template-rows 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+		
+		&.is-open {
+			grid-template-rows: 1fr;
+		}
+	}
+
+	.panel-content {
+		overflow: hidden;
+		padding: 0 0.6vw 1vh;
+		display: flex;
+		flex-direction: column;
 	}
 
 	.buffer-row,

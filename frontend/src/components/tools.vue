@@ -3,62 +3,66 @@
 		<div class="name">工具</div>
 
 		<div class="tool-list">
-			<button
-				v-for="item in toolItems"
-				:key="item.value"
-				type="button"
-				class="tool-card"
-				:class="{ active: activeTool === item.value }"
-				@click="activeTool = item.value"
-			>
-				<span class="tool-title">{{ item.label }}</span>
-				<span class="tool-desc">{{ item.desc }}</span>
-			</button>
-		</div>
+			<template v-for="item in toolItems" :key="item.value">
+				<button
+					type="button"
+					class="tool-card"
+					:class="{ active: activeTool === item.value }"
+					@click="toggleTool(item.value)"
+				>
+					<span class="tool-title">{{ item.label }}</span>
+					<span class="tool-desc">{{ item.desc }}</span>
+				</button>
 
-		<div class="tool-panel">
-			<div class="panel-head">
-				<div class="panel-name">{{ currentTool.label }}</div>
-				<div class="panel-tag">页面演示</div>
-			</div>
+				<div class="tool-panel-wrapper" :class="{ 'is-open': activeTool === item.value }">
+					<div class="tool-panel">
+						<div class="panel-head">
+							<div class="panel-name">{{ item.label }}</div>
+							<div class="panel-tag">页面演示</div>
+						</div>
 
-			<div class="panel-body">
-				<div class="panel-hint">{{ currentTool.hint }}</div>
+						<div class="panel-body">
+							<div class="panel-hint">{{ item.hint }}</div>
 
-				<div class="action-row">
-					<button type="button" class="action-btn primary">开始</button>
-					<button type="button" class="action-btn">暂停</button>
-					<button type="button" class="action-btn danger">清除</button>
+							<div class="action-row">
+								<button type="button" class="action-btn primary" @click="startTool(item.value)">开始</button>
+								<button type="button" class="action-btn" @click="pauseTool(item.value)">暂停</button>
+								<button type="button" class="action-btn danger" @click="clearTool(item.value)">清除</button>
+							</div>
+
+							<div class="result-box">
+								<div class="result-title">结果展示</div>
+
+								<div v-if="item.value === 'distance'" class="result-content">
+									<div class="result-line">总距离：{{ (distResult.total / 1000).toFixed(2) }} km</div>
+									<div class="result-line">测段数：{{ distResult.segments }}</div>
+									<div class="result-line">平均段长：{{ distResult.segments > 0 ? (distResult.total / distResult.segments).toFixed(2) : '0.00' }} m</div>
+								</div>
+
+								<div v-else-if="item.value === 'area'" class="result-content">
+									<div class="result-line">总面积：{{ areaResult.area.toFixed(2) }} m²</div>
+									<div class="result-line">边界长度：{{ areaResult.perimeter.toFixed(2) }} m</div>
+									<div class="result-line">顶点数量：{{ areaResult.points }}</div>
+								</div>
+
+								<div v-else class="result-content">
+									<div class="result-line">经度：{{ coordResult.lon.toFixed(6) }}</div>
+									<div class="result-line">纬度：{{ coordResult.lat.toFixed(6) }}</div>
+									<div class="result-line">高程：{{ coordResult.alt.toFixed(2) }} m</div>
+								</div>
+							</div>
+						</div>
+					</div>
 				</div>
-
-				<div class="result-box">
-					<div class="result-title">结果展示</div>
-
-					<div v-if="activeTool === 'distance'" class="result-content">
-						<div class="result-line">总距离：0.00 km</div>
-						<div class="result-line">测段数：0</div>
-						<div class="result-line">平均段长：0.00 m</div>
-					</div>
-
-					<div v-else-if="activeTool === 'area'" class="result-content">
-						<div class="result-line">总面积：0.00 m²</div>
-						<div class="result-line">边界长度：0.00 m</div>
-						<div class="result-line">顶点数量：0</div>
-					</div>
-
-					<div v-else class="result-content">
-						<div class="result-line">经度：0.000000</div>
-						<div class="result-line">纬度：0.000000</div>
-						<div class="result-line">高程：0.00 m</div>
-					</div>
-				</div>
-			</div>
+			</template>
 		</div>
 	</div>
 </template>
 
 <script lang="ts" setup>
-import { computed, ref } from 'vue'
+import { computed, ref, onUnmounted } from 'vue'
+import * as Cesium from 'cesium'
+import { useSenceStore } from '@/stores'
 
 type ToolType = 'distance' | 'area' | 'coordinate'
 
@@ -90,11 +94,214 @@ const toolItems: ToolItem[] = [
 	}
 ]
 
-const activeTool = ref<ToolType>('distance')
+const activeTool = ref<ToolType | null>('distance')
 
-const currentTool = computed(() => {
-	return toolItems.find((item) => item.value === activeTool.value) ?? toolItems[0]
-})
+const senceStore = useSenceStore();
+const distResult = ref({ total: 0, segments: 0 });
+const areaResult = ref({ area: 0, perimeter: 0, points: 0 });
+const coordResult = ref({ lon: 0, lat: 0, alt: 0 });
+
+let handler: Cesium.ScreenSpaceEventHandler | null = null;
+let activeEntities: Cesium.Entity[] = [];
+let drawingEntity: Cesium.Entity | null = null;
+let positions: Cesium.Cartesian3[] = [];
+
+const getCartesian = (position: Cesium.Cartesian2, viewer: Cesium.Viewer) => {
+	let cartesian = null;
+	if (viewer.scene.pickPositionSupported) {
+		cartesian = viewer.scene.pickPosition(position);
+	}
+	if (!cartesian) {
+		const ray = viewer.camera.getPickRay(position);
+		if (ray) cartesian = viewer.scene.globe.pick(ray, viewer.scene);
+	}
+	if (!cartesian) {
+		cartesian = viewer.camera.pickEllipsoid(position, viewer.scene.globe.ellipsoid);
+	}
+	return cartesian;
+};
+
+const clearHandler = () => {
+	if (handler) {
+		handler.destroy();
+		handler = null;
+	}
+};
+
+const pauseTool = (type: ToolType) => {
+	clearHandler();
+};
+
+const clearTool = (type: ToolType) => {
+	clearHandler();
+	const viewer = senceStore.getViewer();
+	if (viewer) {
+		activeEntities.forEach(e => viewer.entities.remove(e));
+		if (drawingEntity) viewer.entities.remove(drawingEntity);
+	}
+	activeEntities = [];
+	drawingEntity = null;
+	positions = [];
+	
+	if (type === 'distance') distResult.value = { total: 0, segments: 0 };
+	if (type === 'area') areaResult.value = { area: 0, perimeter: 0, points: 0 };
+	if (type === 'coordinate') coordResult.value = { lon: 0, lat: 0, alt: 0 };
+};
+
+const getDistance = (pos1: Cesium.Cartesian3, pos2: Cesium.Cartesian3) => {
+	return Cesium.Cartesian3.distance(pos1, pos2);
+};
+
+const getArea = (positions: Cesium.Cartesian3[]) => {
+	if (positions.length < 3) return 0;
+	let area = 0;
+	// A simple planar polygon area calculation for small regions
+	const center = Cesium.BoundingSphere.fromPoints(positions).center;
+	const localFrame = Cesium.Transforms.eastNorthUpToFixedFrame(center);
+	const inverseFrame = Cesium.Matrix4.inverse(localFrame, new Cesium.Matrix4());
+	
+	const localPositions = positions.map(p => Cesium.Matrix4.multiplyByPoint(inverseFrame, p, new Cesium.Cartesian3()));
+	for (let i = 0, j = localPositions.length - 1; i < localPositions.length; j = i++) {
+		area += localPositions[j].x * localPositions[i].y;
+		area -= localPositions[j].y * localPositions[i].x;
+	}
+	return Math.abs(area) / 2.0;
+};
+
+const startTool = (type: ToolType) => {
+	const viewer = senceStore.getViewer();
+	if (!viewer) return;
+	
+	clearHandler();
+	handler = new Cesium.ScreenSpaceEventHandler(viewer.scene.canvas);
+	positions = [];
+	
+	if (type === 'coordinate') {
+		handler.setInputAction((event: any) => {
+			const cartesian = getCartesian(event.position, viewer);
+			if (cartesian) {
+				const cartographic = Cesium.Cartographic.fromCartesian(cartesian);
+				coordResult.value = {
+					lon: Cesium.Math.toDegrees(cartographic.longitude),
+					lat: Cesium.Math.toDegrees(cartographic.latitude),
+					alt: cartographic.height || 0
+				};
+				const entity = viewer.entities.add({
+					position: cartesian,
+					point: { color: Cesium.Color.RED, pixelSize: 10, outlineColor: Cesium.Color.WHITE, outlineWidth: 2 }
+				});
+				activeEntities.push(entity);
+			}
+		}, Cesium.ScreenSpaceEventType.LEFT_CLICK);
+	}
+	else if (type === 'distance') {
+		drawingEntity = viewer.entities.add({
+			polyline: {
+				positions: new Cesium.CallbackProperty(() => positions, false),
+				width: 3,
+				material: Cesium.Color.YELLOW,
+				clampToGround: true
+			}
+		});
+		activeEntities.push(drawingEntity);
+		
+		handler.setInputAction((event: any) => {
+			const cartesian = getCartesian(event.position, viewer);
+			if (cartesian) {
+				if (positions.length === 0) positions.push(cartesian.clone());
+				positions.push(cartesian);
+				
+				// Update result
+				let total = 0;
+				for (let i = 0; i < positions.length - 1; i++) {
+					total += getDistance(positions[i], positions[i + 1]);
+				}
+				distResult.value = { total, segments: Math.max(0, positions.length - 2) };
+			}
+		}, Cesium.ScreenSpaceEventType.LEFT_CLICK);
+		
+		handler.setInputAction((event: any) => {
+			if (positions.length === 0) return;
+			const cartesian = getCartesian(event.endPosition, viewer);
+			if (cartesian) {
+				positions[positions.length - 1] = cartesian;
+				
+				let total = 0;
+				for (let i = 0; i < positions.length - 1; i++) {
+					total += getDistance(positions[i], positions[i + 1]);
+				}
+				distResult.value = { total, segments: Math.max(0, positions.length - 2) };
+			}
+		}, Cesium.ScreenSpaceEventType.MOUSE_MOVE);
+		
+		handler.setInputAction(() => {
+			positions.pop(); // Remove active floating point
+			drawingEntity = null;
+			clearHandler();
+		}, Cesium.ScreenSpaceEventType.RIGHT_CLICK);
+	}
+	else if (type === 'area') {
+		const dynamicPositions = new Cesium.CallbackProperty(() => {
+			return new Cesium.PolygonHierarchy(positions);
+		}, false);
+		
+		drawingEntity = viewer.entities.add({
+			polygon: {
+				hierarchy: dynamicPositions,
+				material: Cesium.Color.CYAN.withAlpha(0.5),
+			},
+			polyline: {
+				positions: new Cesium.CallbackProperty(() => positions.concat(positions.length > 2 ? [positions[0]] : []), false),
+				width: 3,
+				material: Cesium.Color.CYAN
+			}
+		});
+		activeEntities.push(drawingEntity);
+		
+		handler.setInputAction((event: any) => {
+			const cartesian = getCartesian(event.position, viewer);
+			if (cartesian) {
+				if (positions.length === 0) positions.push(cartesian.clone());
+				positions.push(cartesian);
+				
+				let perimeter = 0;
+				for (let i = 0; i < positions.length - 1; i++) perimeter += getDistance(positions[i], positions[i + 1]);
+				if (positions.length > 2) perimeter += getDistance(positions[positions.length - 1], positions[0]);
+				
+				areaResult.value = { area: getArea(positions), perimeter, points: positions.length - 1 };
+			}
+		}, Cesium.ScreenSpaceEventType.LEFT_CLICK);
+		
+		handler.setInputAction((event: any) => {
+			if (positions.length === 0) return;
+			const cartesian = getCartesian(event.endPosition, viewer);
+			if (cartesian) {
+				positions[positions.length - 1] = cartesian;
+				
+				let perimeter = 0;
+				for (let i = 0; i < positions.length - 1; i++) perimeter += getDistance(positions[i], positions[i + 1]);
+				if (positions.length > 2) perimeter += getDistance(positions[positions.length - 1], positions[0]);
+				
+				areaResult.value = { area: getArea(positions), perimeter, points: positions.length - 1 };
+			}
+		}, Cesium.ScreenSpaceEventType.MOUSE_MOVE);
+		
+		handler.setInputAction(() => {
+			positions.pop(); // Remove active floating point
+			drawingEntity = null;
+			clearHandler();
+		}, Cesium.ScreenSpaceEventType.RIGHT_CLICK);
+	}
+};
+
+const toggleTool = (val: ToolType) => {
+	if (activeTool.value) pauseTool(activeTool.value);
+	activeTool.value = activeTool.value === val ? null : val;
+};
+
+onUnmounted(() => {
+	clearHandler();
+});
 </script>
 
 <style scoped lang="scss">
@@ -120,10 +327,21 @@ const currentTool = computed(() => {
 
 	.tool-list {
 		margin-top: 1.5vh;
-		display: grid;
-		grid-template-columns: 1fr;
+		display: flex;
+		flex-direction: column;
 		gap: 1vh;
 		padding: 0 0.35vw;
+		overflow-y: auto;
+		flex: 1;
+
+		&::-webkit-scrollbar {
+			width: 4px;
+		}
+
+		&::-webkit-scrollbar-thumb {
+			background: rgba(39, 244, 255, 0.4);
+			border-radius: 4px;
+		}
 	}
 
 	.tool-card {
@@ -140,6 +358,7 @@ const currentTool = computed(() => {
 		align-items: flex-start;
 		justify-content: center;
 		transition: all 0.25s ease;
+		flex-shrink: 0;
 
 		&:hover {
 			border-color: rgba(126, 229, 255, 0.9);
@@ -166,16 +385,25 @@ const currentTool = computed(() => {
 		color: rgba(176, 241, 255, 0.88);
 	}
 
+	.tool-panel-wrapper {
+		display: grid;
+		grid-template-rows: 0fr;
+		transition: grid-template-rows 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+		
+		&.is-open {
+			grid-template-rows: 1fr;
+		}
+	}
+
 	.tool-panel {
-		margin-top: 1.2vh;
+		overflow: hidden;
 		border-radius: 12px;
 		border: 1px solid rgba(86, 204, 255, 0.45);
 		background: linear-gradient(180deg, rgba(3, 33, 131, 0.52), rgba(2, 20, 93, 0.38));
 		display: flex;
 		flex-direction: column;
-		flex: 1;
-		min-height: 0;
 		box-shadow: inset 0 0 14px rgba(10, 112, 196, 0.22);
+		margin-top: 0;
 	}
 
 	.panel-head {

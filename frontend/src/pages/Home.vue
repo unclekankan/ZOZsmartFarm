@@ -11,12 +11,13 @@
 </template>
 
 <script setup lang="ts">
-import { onMounted, onUnmounted, ref, watch } from 'vue'
+import { onMounted, onUnmounted, ref, watch ,computed} from 'vue'
 import * as Cesium from 'cesium'
 import top from '../components/top.vue'
 import left from '../components/left.vue'
 import right from '../components/right.vue'
 import { useSenceStore } from '../stores/index'
+
 const senceStore = useSenceStore()
 declare global {
   interface Window {
@@ -30,6 +31,7 @@ const DESIGN_HEIGHT = 1080
 const screenRef = ref<HTMLElement | null>(null)
 let viewer: Cesium.Viewer | null = null
 let clickHandler: Cesium.ScreenSpaceEventHandler | null = null
+let intervalId: number | null = null
 
 const getScale = (width = DESIGN_WIDTH, height = DESIGN_HEIGHT) => {
   const widthScale = window.innerWidth / width
@@ -88,15 +90,17 @@ dataSource.entities.values.forEach((entity) => {
     entity.polygon.material = Cesium.Color.PINK.withAlpha(0.2);
   }
 })
-// 加载地块GeoJSON数据
-const lotDataSource = await Cesium.GeoJsonDataSource.load('http://127.0.0.1:8000/api/feature', {
-  stroke: Cesium.Color.YELLOW,
-  fill: Cesium.Color.TRANSPARENT,
-  strokeWidth: 2,markerColor: Cesium.Color.TRANSPARENT, // 点标记完全透明
-});
-viewer.dataSources.add(lotDataSource);
+const updateData = async () => {
+  // 加载地块GeoJSON数据
+  const lotDataSource = await Cesium.GeoJsonDataSource.load('http://127.0.0.1:8000/api/feature', {
+    stroke: Cesium.Color.YELLOW,
+    fill: Cesium.Color.TRANSPARENT,
+    strokeWidth: 2,markerColor: Cesium.Color.TRANSPARENT, // 标点记完全透明
+  });
+  viewer.dataSources.add(lotDataSource);
+
 //图元加载函数
-function addCylinderPrimitive(viewer:any, position: any, radius: number, height: number, color: Cesium.Color, properties: any) {
+  function addCylinderPrimitive(viewer:any, position: any, radius: number, height: number, color: Cesium.Color, properties: any) {
   // 将经纬度坐标转换为笛卡尔坐标
   const center = Cesium.Cartesian3.fromDegrees(position.longitude, position.latitude, 0);
   
@@ -133,27 +137,13 @@ function addCylinderPrimitive(viewer:any, position: any, radius: number, height:
   
   viewer.scene.primitives.add(primitive);
   return primitive;
-}
-// 创建随机闪烁材质的函数
-function createRandomBlinkingMaterial(frequency = 2.0,color = Cesium.Color.RED) {
-  let lastIndex = -1;
-  const colors = [color,Cesium.Color.WHEAT];
-  return new Cesium.ColorMaterialProperty(
-    new Cesium.CallbackProperty(() => {
-      const now = Date.now();
-      const periodMs = 1000 / frequency; // 每次变化的间隔毫秒
-      const index = Math.floor(now / periodMs) % colors.length;
-      if (index !== lastIndex) {
-        lastIndex = index;
-      }
-      return colors[index];
-    }, false)
-  );
-}
-lotDataSource.entities.values.forEach((entity) =>{
+  }
+  // 遍历地块数据，根据作物类型设置不同颜色，并添加圆柱体和图标
+  lotDataSource.entities.values.forEach((entity) =>{
   
   if(entity.properties && entity.properties.type.getValue() === 'plot'){
     let baseColor
+    if(entity.properties.temperature.getValue() < 35){
     switch (entity.properties.crop.getValue()) {
       case '水稻': baseColor = Cesium.Color.LIME; break;
       case '蔬菜': baseColor = Cesium.Color.YELLOW; break;
@@ -161,6 +151,10 @@ lotDataSource.entities.values.forEach((entity) =>{
       case '柑橘': baseColor = Cesium.Color.GOLD; break;
       case '柠檬': baseColor = Cesium.Color.YELLOWGREEN; break;
       default: baseColor = Cesium.Color.GRAY;
+    }
+      }
+    else{
+      baseColor = Cesium.Color.RED.withAlpha(0.5)
     }
     const cartographic = Cesium.Cartographic.fromCartesian(entity.position.getValue());
     const longitude = Cesium.Math.toDegrees(cartographic.longitude);
@@ -199,7 +193,9 @@ lotDataSource.entities.values.forEach((entity) =>{
         entity.polygon.outlineWidth = new Cesium.CallbackProperty(() => 2, false);
       }
   }
-})
+  })
+  }
+intervalId = setInterval(updateData, 10000);
 // 抓取鼠标点击事件
 clickHandler = new Cesium.ScreenSpaceEventHandler(viewer.scene.canvas)
 clickHandler.setInputAction((movement: any) => {
@@ -257,7 +253,9 @@ watch(()=> senceStore.location, (newLocation) => {
 },{ deep: true })
 onUnmounted(() => {
   window.removeEventListener('resize', updateScreenScale)
-
+    if (intervalId) {
+      clearInterval(intervalId)
+    }
   if (clickHandler) {
     clickHandler.destroy()
     clickHandler = null

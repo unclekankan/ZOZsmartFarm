@@ -18,7 +18,7 @@
             </div>
           </template>
 
-          <el-table border :data="alarmData" style="width: 100%">
+          <el-table border :data="alarmData.filter(a => a.fieldId === item.fieldId)" style="width: 100%">
             <el-table-column prop="name" label="所属基地" />
             <el-table-column prop="project" label="报警项目" />
             <el-table-column prop="date" label="报警时间" />
@@ -48,13 +48,15 @@
 </template>
 
 <script lang="ts" setup>
-import { nextTick, onMounted, onUnmounted } from 'vue'
+import { nextTick, onMounted, onUnmounted ,ref} from 'vue'
 import * as echarts from 'echarts'
 import type { ECharts, EChartsOption } from 'echarts'
+import { getAlerts, getFieldName , getMonthlyAlerts, getAlertTypeDistribution, getAlertTrends } from '../API/query'
 
 type AlarmItem = {
   name: string
   date: string
+  fieldId: number
 }
 
 type AlarmDetail = {
@@ -62,74 +64,166 @@ type AlarmDetail = {
   project: string
   date: string
   offset: string
+  fieldId: number
 }
+
+const byBaseData = ref({ baseList: [], data: [] });
+const byTypeData = ref({ typeList: [], data: [] });
+const trendData = ref({ monthList: [], data: [] });
+
+
 
 const chartList = [
   { id: 0, title: '报警次数统计' },
   { id: 1, title: '报警类型分布' },
   { id: 2, title: '报警趋势分析' }
 ]
+let pollingTimer: ReturnType<typeof setInterval> | null = null;
 
-const itemData: AlarmItem[] = [
-  { name: '6号地块', date: '11:30' },
-  { name: '11号地块', date: '14:45' }
-]
+// 获取最新传感器数据并更新地图
+async function fetchAndUpdateSensorData() {
+  try{
+    const res = await getAlerts();
+    checkAlerts(res);
+  }
+    catch(error){
+      console.error('获取传感器数据失败:', error);
+      return;
+    }
+  }
+let lastDataStr = '';
+async function checkAlerts(Data: any[]) {
+  // 根据 field_id 和 alert_type 进行去重，只保留同一个地块、同一种报警类型的最新一条数据
+  const uniqueAlertsMap = new Map();
+  Data.forEach(alert => {
+    const key = `${alert.field_id}-${alert.alert_type}`;
+    // 后面遍历到的会覆盖前面的，从而保留最新的那一条报警记录
+    uniqueAlertsMap.set(key, alert);
+  });
+  const uniqueAlerts = Array.from(uniqueAlertsMap.values());
 
-const alarmData: AlarmDetail[] = [
-  { name: '万谷农场基地', project: '土壤湿度过低', date: '2026-01-01', offset: '20%' },
-  { name: '万谷农场基地', project: '土壤湿度过高', date: '2026-01-01', offset: '15%' }
-]
+  const currentDataStr = JSON.stringify(uniqueAlerts);
+  if (currentDataStr === lastDataStr) {
+    return; // 去重后数据无变化，跳过
+  }
+  lastDataStr = currentDataStr;
+
+  const newItems = await Promise.all(
+    uniqueAlerts.map(async (alert) => {
+      const fieldName = await getFieldName(alert.field_id);
+      return { 
+        fieldId: alert.field_id,
+        name: fieldName && fieldName.length > 0 ? fieldName[0].base_name || fieldName[0].name : '未知基地', 
+        date: new Date(alert.occurred_at).toLocaleString() 
+      };
+    })
+  );
+  
+  itemData.value = newItems;
+
+  const alertTypeMap: Record<string, string> = {
+    soil_low: '土壤湿度过低',
+    soil_high: '土壤湿度过高',
+    temp_abnormal: '温度异常',
+    device_fault: '设备故障',
+    network_error: '网络异常'
+  };
+
+  const newAlarmData = await Promise.all(
+    uniqueAlerts.map(async (alert) => {
+      const fieldName = await getFieldName(alert.field_id);
+      const name = fieldName && fieldName.length > 0 ? fieldName[0].base_name || fieldName[0].name : '未知基地';
+      const project = alertTypeMap[alert.alert_type] || alert.alert_type;
+      const date = new Date(alert.occurred_at).toLocaleString();
+      let offsetStr = '--';
+      
+      if (alert.alert_value !== undefined && alert.threshold_value !== undefined) {
+        const val = Number(alert.alert_value);
+        const threshold = Number(alert.threshold_value);
+        if (!isNaN(val) && !isNaN(threshold) && threshold !== 0) {
+          const diff = val - threshold;
+          const percentage = ((Math.abs(diff) / threshold) * 100).toFixed(2);
+          offsetStr = diff > 0 ? `高出 ${percentage}%` : `低出 ${percentage}%`;
+        }
+      }
+      return { fieldId: alert.field_id, name, project, date, offset: offsetStr };
+    })
+  );
+
+  alarmData.value = newAlarmData;
+}
+
+const itemData = ref<AlarmItem[]>([])
+
+const alarmData = ref<AlarmDetail[]>([])
 
 const chartRefs = new Map<number, HTMLDivElement>()
 const chartInstances = new Map<number, ECharts>()
 
-const chartOptions: Record<number, EChartsOption> = {
+const chartOptions = ref<Record<number, EChartsOption>>(
+  {
   0: {
-    title: {
-      text: '报警次数统计',
-      left: 'center',
-      textStyle: { color: '#fff', fontSize: 14 }
-    },
-    xAxis: {
-      type: 'category',
-      data: ['大足基地', '万古基地', '龙岗基地', '石柱基地', '璧山基地', '铜梁基地'],
-      axisLabel: {
-        interval: 0,
-        rotate: 45,
-        fontSize: 11,
-        color: '#24b0f6'
-      },
-      axisLine: { lineStyle: { color: '#24b0f6' } }
-    },
-    yAxis: {
-      type: 'value',
-      name: '报警次数',
-      nameTextStyle: { color: '#fff' },
-      axisLabel: { color: '#fff' },
-      splitLine: { lineStyle: { color: 'rgba(255, 255, 255, 0.2)' } }
-    },
-    series: [
-      {
-        type: 'bar',
-        data: [5, 20, 36, 10, 10, 20],
-        itemStyle: { borderRadius: [8, 8, 0, 0] },
-        color: {
-          type: 'linear',
-          x: 0,
-          y: 0,
-          x2: 0,
-          y2: 1,
-          colorStops: [
-            { offset: 0, color: '#6a9eff' },
-            { offset: 1, color: '#3b6ed6' }
-          ]
-        },
-        label: { show: true, position: 'top', color: '#fff', fontSize: 11 }
-      }
-    ],
-    grid: { top: 60, bottom: 40, left: 20, right: 20, containLabel: true },
-    backgroundColor: 'transparent'
+  title: {
+    text: '报警次数统计',
+    left: 'center',
+    textStyle: { color: '#fff', fontSize: 14 }
   },
+  // 添加 tooltip 配置（悬浮时显示基地名+次数）
+  tooltip: {
+    trigger: 'axis',        // 柱状图用 axis 触发
+    axisPointer: { type: 'shadow' },
+    formatter: (params) => {
+      // params[0] 是第一个系列的数据
+      const baseName = params[0].axisValue;   // x 轴对应的值（基地名）
+      const value = params[0].value;          // 报警次数
+      return `${baseName}<br/>报警次数: ${value}`;
+    },
+    backgroundColor: 'rgba(0,0,0,0.7)',
+    borderColor: '#6a9eff',
+    textStyle: { color: '#fff', fontSize: 12 }
+  },
+  xAxis: {
+    type: 'category',
+    data: ['大足基地', '万古基地', '龙岗基地', '石柱基地', '璧山基地', '铜梁基地'],
+    // 关键：隐藏 x 轴标签（不显示基地名称）
+    axisLabel: {
+      show: false,          // 不显示文字
+      // 如果还想保留刻度线，可以保留 axisTick
+    },
+    axisLine: { lineStyle: { color: '#24b0f6' } },
+    axisTick: { show: true, lineStyle: { color: '#24b0f6' } }  // 保留刻度线
+  },
+  yAxis: {
+    type: 'value',
+    name: '报警次数',
+    nameTextStyle: { color: '#fff' },
+    axisLabel: { color: '#fff' },
+    splitLine: { lineStyle: { color: 'rgba(255, 255, 255, 0.2)' } }
+  },
+  series: [
+    {
+      type: 'bar',
+      data: [5, 20, 36, 10, 10, 20],
+      itemStyle: { borderRadius: [8, 8, 0, 0] },
+      color: {
+        type: 'linear',
+        x: 0, y: 0, x2: 0, y2: 1,
+        colorStops: [
+          { offset: 0, color: '#6a9eff' },
+          { offset: 1, color: '#3b6ed6' }
+        ]
+      },
+      label: {
+        show: true,          // 柱子顶部显示数值
+        position: 'top',
+        color: '#fff',
+        fontSize: 11
+      }
+    }
+  ],
+  grid: { top: 60, bottom: 40, left: 20, right: 20, containLabel: true },
+  backgroundColor: 'transparent'
+},
   1: {
     title: {
       text: '报警类型分布',
@@ -205,6 +299,40 @@ const chartOptions: Record<number, EChartsOption> = {
     backgroundColor: 'transparent'
   }
 }
+)
+
+let intervalId: ReturnType<typeof setInterval> | null = null;
+const fetchChartData = async () => {
+  try {
+    const [baseRes, typeRes, trendRes] = await Promise.all([
+      getMonthlyAlerts(),
+      getAlertTypeDistribution(),
+      getAlertTrends()
+    ]);
+    byBaseData.value = baseRes;
+    byTypeData.value = typeRes;
+    trendData.value = trendRes;
+    console.log(byBaseData.value);
+    console.log(byTypeData.value);
+    
+    // Update chartOptions with fetched data
+    (chartOptions.value[0].xAxis as any).data = baseRes.baseList;
+    (chartOptions.value[0].series as any)[0].data = baseRes.data;
+
+    (chartOptions.value[1].series as any)[0].data = typeRes.typeList.map((name: string, index: number) => ({
+      name,
+      value: typeRes.data[index]
+    }));
+
+    (chartOptions.value[2].xAxis as any).data = trendRes.monthList;
+    (chartOptions.value[2].series as any)[0].data = trendRes.data;
+
+    // Re-initialize or update charts to reflect new data
+    initAllCharts();
+  } catch (error) {
+    console.error('获取图表数据失败:', error);
+  }
+};
 
 const setChartRef = (element: Element | null, index: number) => {
   if (element instanceof HTMLDivElement) {
@@ -228,7 +356,7 @@ const initChart = (index: number) => {
     chartInstances.set(index, chart)
   }
 
-  chart.setOption(chartOptions[index])
+  chart.setOption(chartOptions.value[index])
   chart.resize()
 }
 
@@ -250,13 +378,26 @@ onMounted(() => {
   requestAnimationFrame(() => {
     initAllCharts()
   })
-
+  fetchAndUpdateSensorData(); // 立即执行一次
+  pollingTimer = setInterval(fetchAndUpdateSensorData, 10000); // 10秒轮询
+  
+  fetchChartData(); // 立即执行一次图表数据获取
+  intervalId = setInterval(fetchChartData, 10000); // 10秒轮询图表数据
+  
   window.addEventListener('resize', resizeCharts)
 })
 
 onUnmounted(() => {
   chartInstances.forEach((chart) => chart.dispose())
   chartInstances.clear()
+  if (pollingTimer !== null) {
+    clearInterval(pollingTimer)
+    pollingTimer = null
+  }
+  if (intervalId !== null) {
+    clearInterval(intervalId)
+    intervalId = null
+  }
   window.removeEventListener('resize', resizeCharts)
 })
 </script>
@@ -310,7 +451,7 @@ onUnmounted(() => {
         border-radius: 10px;
         background-color: #ff01016f;
         color: #fff;
-        font-size: 1.2em;
+        font-size: 0.5em;
         line-height: 4.1vh;
       }
 
