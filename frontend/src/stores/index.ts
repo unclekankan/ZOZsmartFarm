@@ -83,11 +83,13 @@ export const useSenceStore = defineStore("sence", () => {
       status: payload.status || content.value.status, // 确保status字段不会被意外覆盖
     };
   };
-  let activeSource = ref<string>("tianditu_satellite");
   let mode = ref<"2D" | "3D">("2D");
   const setMode = (m: "2D" | "3D") => {
     mode.value = m;
   };
+  let activeSource = ref<string>(
+    mode.value === "2D" ? "tianditu_vector" : "tianditu_satellite",
+  );
   return {
     scence,
     changeScence,

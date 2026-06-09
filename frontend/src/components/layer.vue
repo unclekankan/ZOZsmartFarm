@@ -39,7 +39,6 @@ const layerGroups = [
   {
     name: '天地图',
     items: [
-      { label: '深色底图', value: 'dark', image: darkImage },
       { label: '影像底图', value: 'tianditu_satellite', image: photoImage },
       { label: '矢量底图', value: 'tianditu_vector', image: shilianImage },
       { label: '地形晕渲', value: 'terrian', image: terrianImage }
@@ -48,8 +47,13 @@ const layerGroups = [
   {
     name: '高德地图',
     items: [
-      { label: '深色底图', value: 'dark', image: darkImage },
       { label: '矢量底图', value: 'gd_vetor', image: shilianImage }
+    ]
+  },
+  {
+    name:'DARTDB',
+    items:[
+      { label: '深色底图', value: 'dark', image: darkImage },
     ]
   }
 ]
@@ -295,20 +299,26 @@ onMounted(() => {
 
   .group {
     position: relative;
-    flex: 1;
+    flex: 1 1 auto;
     min-height: 0;
-    padding: 5.5vh 0.5vw 1vh;
+    padding: 3rem 0.9vw 1.2vh; /* 缩短顶部内边距，使用固定值更可控 */
+    margin-bottom: 1.2rem; /* 组间保持间距，防止重叠 */
+    background: rgba(0,0,0,0.02);
+    border-radius: 10px;
+    padding-left: 0.9vw;
+    padding-right: 0.9vw;
   }
 
   .name {
-    position: absolute;
-    top: 1vh;
-    left: 1vw;
-    padding: 0.2em 0.5em;
-    border-radius: 20px;
-    background: #034bdcb5;
+    position: relative; /* 让标题占据文档流，避免覆盖 */
+    display: inline-block;
+    margin: 0 0 0.8rem 1rem; /* 左侧对齐并给下方留出间隙 */
+    padding: 0.18em 0.5em;
+    border-radius: 14px;
+    background: rgba(3,75,220,0.75);
     color: rgb(0, 166, 255);
-    font-size: 1.3em;
+    font-size: 1.05rem; /* 缩小字号，避免遮挡 */
+    line-height: 1;
   }
 
   .items {

@@ -1,66 +1,103 @@
-# 智慧农场 WebGIS
+# 🌾 ZOZ智慧农业平台
 
-一个面向智慧农业场景的 WebGIS 项目，用于地块可视化、信息查询、空间分析与图表展示。
+基于 **Cesium + OpenLayers** 的智慧农业可视化决策平台，支持 **2D/3D 双模式切换**，集成地块可视化、空间分析、实时监控与数据大屏，为智慧农业场景提供 GIS 辅助决策能力。
 
-这是我的第一个完整 WebGIS 实践项目，采用前后端分离架构，前端负责三维地图展示与交互，后端提供 API 服务与数据支撑。
+## 📸 项目截图
 
-## 技术栈
+<table>
+  <tr>
+    <td align="center"><b>3D 地块可视化</b></td>
+    <td align="center"><b>2D 地图 + 底图切换</b></td>
+  </tr>
+  <tr>
+    <td><img src="image-2.png" width="480"/></td>
+    <td><img src="image.png" width="480"/></td>
+  </tr>
+  <tr>
+    <td align="center"><b>地块信息 + 监测指标</b></td>
+    <td align="center"><b>天气特效（雪/雨/雾）</b></td>
+  </tr>
+  <tr>
+    <td><img src="image-4.png" width="480"/></td>
+    <td><img src="image-3.png" width="480"/></td>
+  </tr>
+  <tr>
+    <td align="center"><b>距离/面积测量工具</b></td>
+    <td align="center"><b>缓冲区分析 + 作物长势对比</b></td>
+  </tr>
+  <tr>
+    <td><img src="image-5.png" width="480"/></td>
+    <td><img src="image-7.png" width="480"/></td>
+  </tr>
+</table>
 
-### 前端
+## ✨ 功能特性
 
-- Vue 3
-- TypeScript
-- Vite
-- Cesium
-- Element Plus
-- ECharts
-- Pinia / Vue Router
+### 🗺️ 地图与场景
+- **2D/3D 双模式**：Cesium（3D）与 OpenLayers（2D）共存，支持无缝切换
+- **多源底图**：天地图（影像/矢量/地形）、CartoDB 深色、高德地图共 6 种底图源
+- **天气模拟**：雪天、雨天、雾天三种天气特效（基于 Cesium 着色器）
 
-### 后端
+### 📊 监测与告警
+- **实时告警**：10 秒轮询后端 API，动态更新报警列表（按地块/类型去重）
+- **地块信息**：点击地块查看面积、作物、土壤湿度、温度等监测指标
+- **状态分级**：根据土壤湿度/温度自动判定正常/预警/告警三级状态
 
-- Node.js
-- Express
-- MySQL（项目目标数据库）
+### 🔧 空间分析工具
+- **距离测量**：多段累计测距，实时动态线
+- **面积测量**：多边形面积计算（局部 ENU 平面近似）
+- **坐标拾取**：经度、纬度、高程实时读取
+- **缓冲区分析**：交互选点 + 自定义半径 + 椭圆渲染 + 相机飞入
 
-## 项目结构
+### 📈 数据可视化
+- **报警统计**：按基地统计柱状图、报警类型饼图、趋势折线图
+- **作物长势**：多地块长势指数对比折线图
+- **热力图**：200 点位模拟热力分布可视化
 
-- `frontend/`：前端项目（Vue + TS + Cesium）
-- `backend/`：后端项目（Node + Express）
+## 🛠️ 技术栈
 
-## 主要功能
+| 层级 | 技术 |
+|------|------|
+| 前端框架 | Vue 3 + TypeScript |
+| 地图引擎 | Cesium（3D）/ OpenLayers（2D） |
+| 状态管理 | Pinia |
+| UI 组件 | Element Plus |
+| 图表 | ECharts |
+| 构建工具 | Vite |
+| 样式 | SCSS |
+| 后端 | Node.js + Express |
+| 数据库 | MySQL |
 
-### 地图与场景
+## 📁 项目结构
 
-- 底图切换（多图源展示）
-- 页面场景切换（图层、天气、查询、工具、分析、关于）
-- 三维地图可视化展示
+```
+ZOZsmartFarm/
+├── frontend/                 # 前端项目
+│   ├── src/
+│   │   ├── components/       # 业务组件
+│   │   │   ├── top.vue       # 顶部导航栏
+│   │   │   ├── left.vue      # 左侧告警+图表面板
+│   │   │   ├── right.vue     # 右侧功能面板容器
+│   │   │   ├── content.vue   # 地块信息卡片
+│   │   │   ├── layer.vue     # 底图切换
+│   │   │   ├── weather.vue   # 天气控制
+│   │   │   ├── query.vue     # 关键字查询
+│   │   │   ├── tools.vue     # 测量工具
+│   │   │   ├── analysis.vue  # 缓冲区分析+长势对比+热力图
+│   │   │   └── about.vue     # 关于页面
+│   │   ├── stores/           # Pinia 状态管理
+│   │   ├── utils/weather/    # 天气特效（雪/雨/雾着色器）
+│   │   ├── API/              # 接口请求封装
+│   │   └── pages/            # 页面（Home/Login）
+│   └── public/images/        # 作物图标资源
+├── backend/                  # 后端项目
+│   └── src/
+│       ├── index.js          # Express 入口
+│       └── *.geojson         # 地理数据
+└── README.md
+```
 
-### 查询模块
-
-- 点击“关键字查询”后展开搜索面板
-- 支持输入关键字筛选（当前为前端模拟数据）
-- 独立结果面板展示查询列表
-
-### 工具模块
-
-- 距离测量（页面形态）
-- 面积测量（页面形态）
-- 坐标拾取（页面形态）
-
-### 分析模块
-
-- 缓冲区分析（交互页面与参数输入）
-- 作物长势对比（ECharts 对比图）
-- 热力图查看（开关与模拟点数据）
-
-### 关于模块
-
-- 项目简介
-- 技术栈说明
-- 系统结构说明
-- 目标规划说明
-
-## 启动方式
+## 🚀 启动方式
 
 ### 1. 启动后端
 
@@ -82,27 +119,12 @@ npm run dev
 
 默认地址：`http://localhost:5173`
 
-## 后续计划
+> ⚠️ 首次运行需在 `layer.vue` 中替换天地图 API Key，在 `Home.vue` 中替换 Cesium Ion Token
 
-- 接入真实业务数据（地块、设备、环境监测）
-- 将测量、缓冲区、热力图与 Cesium 实体联动
-- 打通后端接口与数据库查询链路
-- 完善权限管理、日志与部署方案
+## 📌 后续计划
 
-## 项目截图
-
-![alt text](image.png)
-
-![alt text](image-1.png)
-
-![alt text](image-2.png)
-
-![alt text](image-3.png)
-
-![alt text](image-4.png)
-
-![alt text](image-5.png)
-
-![alt text](image-6.png)
-
-![alt text](image-7.png)
+- [ ] 接入真实业务数据（替换模拟数据）
+- [ ] WebSocket 替换轮询，实现实时推送
+- [ ] 密钥统一管理（迁移至 .env 环境变量）
+- [ ] 完善权限管理与登录流程
+- [ ] Docker 部署方案
