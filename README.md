@@ -88,3 +88,21 @@ npm run dev
 - 将测量、缓冲区、热力图与 Cesium 实体联动
 - 打通后端接口与数据库查询链路
 - 完善权限管理、日志与部署方案
+
+## 项目截图
+
+![alt text](image.png)
+
+![alt text](image-1.png)
+
+![alt text](image-2.png)
+
+![alt text](image-3.png)
+
+![alt text](image-4.png)
+
+![alt text](image-5.png)
+
+![alt text](image-6.png)
+
+![alt text](image-7.png)
