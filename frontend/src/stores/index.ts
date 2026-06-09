@@ -20,6 +20,8 @@ export const useSenceStore = defineStore("sence", () => {
   let location = ref("");
   let currentWeather = ref<"snow" | "rain" | "fog" | "clear">("clear");
   let cesiumViewer = shallowRef<Viewer | null>(null);
+  let olMap = shallowRef<any>(null);
+  let myLayer: any = [];
   let snowEffect: InstanceType<typeof SnowEffect> | null = null;
   let rainEffect: InstanceType<typeof RainEffect> | null = null;
   let fogEffect: InstanceType<typeof FogEffect> | null = null;
@@ -37,6 +39,12 @@ export const useSenceStore = defineStore("sence", () => {
       rainEffect.show(false);
       fogEffect.show(false);
     }
+  }
+  function setOlMap(map: any) {
+    olMap.value = map;
+  }
+  function getOlMap() {
+    return olMap.value;
   }
   function getViewer() {
     return cesiumViewer.value;
@@ -76,13 +84,22 @@ export const useSenceStore = defineStore("sence", () => {
     };
   };
   let activeSource = ref<string>("tianditu_satellite");
+  let mode = ref<"2D" | "3D">("2D");
+  const setMode = (m: "2D" | "3D") => {
+    mode.value = m;
+  };
   return {
     scence,
     changeScence,
     content,
     setContent,
     location,
+    mode,
+    myLayer,
+    setMode,
     getViewer,
+    setOlMap,
+    getOlMap,
     setViewer,
     currentWeather,
     changeweather,

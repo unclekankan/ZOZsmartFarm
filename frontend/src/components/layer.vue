@@ -30,6 +30,9 @@ import shilianImage from '../assets/images/shilian.jpg'
 //@ts-ignore
 import terrianImage from '../assets/images/terrian.jpg'
 import { useSenceStore } from '../stores/index'
+import XYZ from 'ol/source/XYZ'
+import TileLayer from 'ol/layer/Tile'
+import { Collection } from 'ol';
 const selectedLayer = ref('dark')
 
 const layerGroups = [
@@ -152,11 +155,99 @@ const mapSources: Record<MapSourceKey, MapSource> = {
   }
 };
 // 当前激活的图源key
-
+const OlmapSources = {
+  dark:{
+    name:"深色底图",
+    layers:[
+      () =>
+      new TileLayer({
+      source: new XYZ({
+      url: 'https://{1-4}.basemaps.cartocdn.com/dark_all/{z}/{x}/{y}.png'
+      }),
+      visible: true,
+    })
+    ]
+  },
+  tianditu_satellite: {
+    name: "卫星影像",
+    layers: [
+      // 影像底图
+      () =>
+        new TileLayer({
+          source: new XYZ({
+          url: `https://t0.tianditu.gov.cn/img_w/wmts?SERVICE=WMTS&REQUEST=GetTile&VERSION=1.0.0&LAYER=img&STYLE=default&TILEMATRIXSET=w&FORMAT=tiles&TILEMATRIX={z}&TILEROW={y}&TILECOL={x}&tk=${YOUR_TIANDITU_KEY}`
+      }),
+      visible: true
+}),
+      // 注记层（必须放在底图上面）
+      () =>
+        new TileLayer({
+          source: new XYZ({
+            url: `http://t0.tianditu.gov.cn/cia_w/wmts?SERVICE=WMTS&REQUEST=GetTile&VERSION=1.0.0&LAYER=cia&STYLE=default&TILEMATRIXSET=w&FORMAT=tiles&TILEMATRIX={z}&TILEROW={y}&TILECOL={x}&tk=${YOUR_TIANDITU_KEY}`,
+          }),
+          visible: true
+        }),
+    ],
+  },
+  tianditu_vector: {
+    name: "矢量地图",
+    layers: [
+      () =>
+        new TileLayer({
+          source: new XYZ({
+              url: `http://t{0-7}.tianditu.gov.cn/vec_w/wmts?SERVICE=WMTS&REQUEST=GetTile&VERSION=1.0.0&LAYER=vec&STYLE=default&TILEMATRIXSET=w&FORMAT=tiles&TILECOL={x}&TILEROW={y}&TILEMATRIX={z}&tk=${YOUR_TIANDITU_KEY}`,
+              }),
+          visible: true
+        }),
+      () =>
+        new TileLayer({
+            source: new XYZ({
+             url: `http://t{0-7}.tianditu.gov.cn/cva_w/wmts?SERVICE=WMTS&REQUEST=GetTile&VERSION=1.0.0&LAYER=cva&STYLE=default&TILEMATRIXSET=w&FORMAT=tiles&TILECOL={x}&TILEROW={y}&TILEMATRIX={z}&tk=${YOUR_TIANDITU_KEY}`,
+            }), 
+          visible: true
+        }),
+    ],
+  },
+  terrian: {
+    name: "地形晕渲",
+    layers: [
+      () =>
+      new TileLayer({
+          source: new XYZ({
+          url: `http://t0.tianditu.gov.cn/ter_w/wmts?SERVICE=WMTS&REQUEST=GetTile&VERSION=1.0.0&LAYER=ter&STYLE=default&TILEMATRIXSET=w&FORMAT=tiles&TILEMATRIX={z}&TILEROW={y}&TILECOL={x}&tk=${YOUR_TIANDITU_KEY}`,
+        }),
+        visible: true
+      }),
+      () =>
+      new TileLayer({
+        source: new XYZ({
+          url:`http://t0.tianditu.gov.cn/cta_w/wmts?SERVICE=WMTS&REQUEST=GetTile&VERSION=1.0.0&LAYER=cta&STYLE=default&TILEMATRIXSET=w&FORMAT=tiles&TILEMATRIX={z}&TILEROW={y}&TILECOL={x}&tk=${YOUR_TIANDITU_KEY}`
+        }),
+        visible: true
+      })
+    ]
+  },
+  gd_vetor: {
+    name: "高德地图",
+    layers: [
+      () =>
+        new TileLayer({
+          source: new XYZ({
+            url: "https://webrd01.is.autonavi.com/appmaptile?lang=zh_cn&size=1&scale=1&style=8&x={x}&y={y}&z={z}",
+            subdomains: ["01", "02", "03", "04"],
+            attributions: '© <a href="https://www.autonavi.com/">高德地图</a>',
+            crossOrigin: ''
+          }),
+          visible: true
+        }),
+    ],
+  }
+};
 // 切换图源（单选）
 const switchMapSource = async (sourceKey: MapSourceKey) => {
   selectedLayer.value = sourceKey; // 更新选中状态
-  const viewer = senceStore.getViewer();
+  if(senceStore.mode == "3D"){
+    const viewer = senceStore.getViewer();
   if (!viewer) return;
 
   const source = mapSources[sourceKey];
@@ -170,6 +261,20 @@ const switchMapSource = async (sourceKey: MapSourceKey) => {
     const provider = createProvider();
     viewer.imageryLayers.addImageryProvider(provider);
   });
+  }else{
+    const map = senceStore.getOlMap();
+    if (!map) return;
+    const source = OlmapSources[sourceKey];
+    if (!source) return;
+    // 1. 移除所有现有图层
+    // map.getLayers().clear();
+    map.setLayers(new Collection([...senceStore.myLayer]));
+    // 2. 添加新图源的所有图层（按顺序，先添加底图，后添加注记）
+    source.layers.forEach((createLayer: any) => {
+      const layer = createLayer();
+      map.addLayer(layer);
+    });
+  }
 
   senceStore.activeSource = sourceKey;
 };

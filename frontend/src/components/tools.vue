@@ -105,12 +105,13 @@ let handler: Cesium.ScreenSpaceEventHandler | null = null;
 let activeEntities: Cesium.Entity[] = [];
 let drawingEntity: Cesium.Entity | null = null;
 let positions: Cesium.Cartesian3[] = [];
-
+// 获取笛卡尔坐标，兼容地形和3D Tiles
 const getCartesian = (position: Cesium.Cartesian2, viewer: Cesium.Viewer) => {
 	let cartesian = null;
 	if (viewer.scene.pickPositionSupported) {
 		cartesian = viewer.scene.pickPosition(position);
 	}
+	// 如果pickPosition失败，尝试使用getPickRay和globe.pick
 	if (!cartesian) {
 		const ray = viewer.camera.getPickRay(position);
 		if (ray) cartesian = viewer.scene.globe.pick(ray, viewer.scene);
@@ -120,18 +121,18 @@ const getCartesian = (position: Cesium.Cartesian2, viewer: Cesium.Viewer) => {
 	}
 	return cartesian;
 };
-
+// 清除当前工具的事件监听和临时实体
 const clearHandler = () => {
 	if (handler) {
 		handler.destroy();
 		handler = null;
 	}
 };
-
+// 暂停工具但不清除结果
 const pauseTool = (type: ToolType) => {
 	clearHandler();
 };
-
+// 清除工具状态和结果
 const clearTool = (type: ToolType) => {
 	clearHandler();
 	const viewer = senceStore.getViewer();
@@ -147,11 +148,11 @@ const clearTool = (type: ToolType) => {
 	if (type === 'area') areaResult.value = { area: 0, perimeter: 0, points: 0 };
 	if (type === 'coordinate') coordResult.value = { lon: 0, lat: 0, alt: 0 };
 };
-
+// 计算两点间距离
 const getDistance = (pos1: Cesium.Cartesian3, pos2: Cesium.Cartesian3) => {
 	return Cesium.Cartesian3.distance(pos1, pos2);
 };
-
+// 计算多边形面积（平面近似）
 const getArea = (positions: Cesium.Cartesian3[]) => {
 	if (positions.length < 3) return 0;
 	let area = 0;
@@ -167,7 +168,8 @@ const getArea = (positions: Cesium.Cartesian3[]) => {
 	}
 	return Math.abs(area) / 2.0;
 };
-
+// 启动工具并设置相应的事件监听
+let cuurrentposition: Cesium.Cartesian3 | null = null;
 const startTool = (type: ToolType) => {
 	const viewer = senceStore.getViewer();
 	if (!viewer) return;
@@ -175,7 +177,7 @@ const startTool = (type: ToolType) => {
 	clearHandler();
 	handler = new Cesium.ScreenSpaceEventHandler(viewer.scene.canvas);
 	positions = [];
-	
+	// 根据工具类型设置不同的事件监听逻辑
 	if (type === 'coordinate') {
 		handler.setInputAction((event: any) => {
 			const cartesian = getCartesian(event.position, viewer);
@@ -204,7 +206,7 @@ const startTool = (type: ToolType) => {
 			}
 		});
 		activeEntities.push(drawingEntity);
-		
+		// 点击添加测距点并更新结果
 		handler.setInputAction((event: any) => {
 			const cartesian = getCartesian(event.position, viewer);
 			if (cartesian) {
@@ -219,7 +221,7 @@ const startTool = (type: ToolType) => {
 				distResult.value = { total, segments: Math.max(0, positions.length - 2) };
 			}
 		}, Cesium.ScreenSpaceEventType.LEFT_CLICK);
-		
+		// 实时更新最后一个点位置以实现动态测距效果
 		handler.setInputAction((event: any) => {
 			if (positions.length === 0) return;
 			const cartesian = getCartesian(event.endPosition, viewer);
@@ -233,7 +235,7 @@ const startTool = (type: ToolType) => {
 				distResult.value = { total, segments: Math.max(0, positions.length - 2) };
 			}
 		}, Cesium.ScreenSpaceEventType.MOUSE_MOVE);
-		
+		// 右键结束测量
 		handler.setInputAction(() => {
 			positions.pop(); // Remove active floating point
 			drawingEntity = null;
@@ -250,7 +252,7 @@ const startTool = (type: ToolType) => {
 				hierarchy: dynamicPositions,
 				material: Cesium.Color.CYAN.withAlpha(0.5),
 			},
-			polyline: {
+			polyline: {                       //超过2点时追加第一点以闭合边界线
 				positions: new Cesium.CallbackProperty(() => positions.concat(positions.length > 2 ? [positions[0]] : []), false),
 				width: 3,
 				material: Cesium.Color.CYAN
@@ -263,15 +265,16 @@ const startTool = (type: ToolType) => {
 			if (cartesian) {
 				if (positions.length === 0) positions.push(cartesian.clone());
 				positions.push(cartesian);
-				
+				//计算周长和面积
 				let perimeter = 0;
 				for (let i = 0; i < positions.length - 1; i++) perimeter += getDistance(positions[i], positions[i + 1]);
+				//闭合边界线
 				if (positions.length > 2) perimeter += getDistance(positions[positions.length - 1], positions[0]);
 				
 				areaResult.value = { area: getArea(positions), perimeter, points: positions.length - 1 };
 			}
 		}, Cesium.ScreenSpaceEventType.LEFT_CLICK);
-		
+		// 实时更新最后一个点位置以实现动态面积效果
 		handler.setInputAction((event: any) => {
 			if (positions.length === 0) return;
 			const cartesian = getCartesian(event.endPosition, viewer);
@@ -285,7 +288,7 @@ const startTool = (type: ToolType) => {
 				areaResult.value = { area: getArea(positions), perimeter, points: positions.length - 1 };
 			}
 		}, Cesium.ScreenSpaceEventType.MOUSE_MOVE);
-		
+		// 右键结束测量
 		handler.setInputAction(() => {
 			positions.pop(); // Remove active floating point
 			drawingEntity = null;

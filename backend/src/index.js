@@ -14,7 +14,7 @@ const THRESHOLDS = {
 const connection = mysql.createConnection({
   host: 'localhost',
   user: 'root',
-  password: 'Zt20060509',
+  password: 'fz19652005',
   database: 'smartfarm'
 });
 

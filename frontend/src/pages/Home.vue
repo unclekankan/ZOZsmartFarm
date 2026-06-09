@@ -1,7 +1,12 @@
 <template>
   <div class="container">
     <div ref="screenRef" class="screen">
-      <div id="cesiumContainer" class="cesium-container">
+      <div id="cesiumContainer" class="cesium-container" v-show="senceStore.mode == '3D'">
+        <top class="top" />
+        <left class="left" />
+        <right class="right" />
+      </div>
+      <div id='map' class="cesium-container" v-show="senceStore.mode === '2D'">
         <top class="top" />
         <left class="left" />
         <right class="right" />
@@ -17,6 +22,16 @@ import top from '../components/top.vue'
 import left from '../components/left.vue'
 import right from '../components/right.vue'
 import { useSenceStore } from '../stores/index'
+import { fromLonLat } from 'ol/proj'
+import Map from 'ol/Map'
+import View from 'ol/View'
+import TileLayer from 'ol/layer/Tile'
+import OSM from 'ol/source/OSM'
+import XYZ from 'ol/source/XYZ'
+import VectorLayer from 'ol/layer/Vector'
+import VectorSource from 'ol/source/Vector'
+import GeoJSON from 'ol/format/GeoJSON'
+import { Style, Circle, Fill, Stroke, Icon} from 'ol/style'
 
 const senceStore = useSenceStore()
 declare global {
@@ -24,10 +39,116 @@ declare global {
     CESIUM_BASE_URL: string
   }
 }
-
 const DESIGN_WIDTH = 1920
 const DESIGN_HEIGHT = 1080
-
+//ol
+const vectorSource = new VectorSource()
+//潼南数据
+const myKey = "f3d29392f79e17190742644052afc5bc"
+const TNsource = new VectorSource({
+  url: 'http://127.0.0.1:8000/api/borders',
+  format: new GeoJSON()
+})
+const TNLayer = new VectorLayer({
+  source: TNsource,
+  style: new Style({
+    fill: new Fill({
+      color: 'rgba(0, 197, 253, 0.2)'
+    }),
+    stroke: new Stroke({
+      color: 'rgba(0, 197, 253, 1)',
+      width: 2
+    })
+  }),
+  zIndex: 998
+})
+//潼南地块数据
+const plotSource = new VectorSource({
+  url: 'http://127.0.0.1:8000/api/feature',
+  format: new GeoJSON()
+})
+const plotLayer = new VectorLayer({
+  source: plotSource,
+  style: (feature) => {
+    const properties = feature.getProperties()
+    let baseColor
+    let fillColor
+    const sestatus = ()=>{
+          const moisture = properties.soil_humidity || 0
+          const temperature = properties.temperature || 0
+          if(moisture < 30 || temperature > 40) return 'critical'
+          else if(moisture < 60 || temperature > 35) return 'warning'
+          else return 'normal'
+        }
+    if (feature.getGeometry()?.getType() === 'Polygon') {
+      const baseName = properties.base_name || '未知地块'
+       switch (baseName) {
+      case '玉溪米心农业基地': fillColor = 'rgba(0, 255, 0, 0.8)'; break;
+      case '宝龙古溪北部农业区': fillColor = 'rgba(0, 0, 255, 0.8)'; break;
+      case '上和龙形生态农业区': fillColor = 'rgba(0, 255, 0, 0.8)'; break;
+      case '崇龛花岩粮油基地': fillColor = 'rgba(255, 165, 0, 0.8)'; break;
+      case '柏梓崇龛柠檬特色基地': fillColor = 'rgba(255, 192, 203, 0.8)'; break;
+      case '寿桥小渡生态农业区': fillColor = 'rgba(255, 105, 180, 0.8)'; break;
+      case '太安柏梓南片农业区': fillColor = 'rgba(138, 43, 226, 0.8)'; break;
+      case  '双江花岩生态农业区': fillColor = 'rgba(255, 182, 193, 0.8)'; break;
+      default: fillColor = 'rgba(128, 128, 128, 0.2)'; break;
+       }
+      return new Style({
+        fill: new Fill({
+          color: 'rgba(0, 197, 253, 0)'
+        }),
+        stroke: new Stroke({
+          color: fillColor,
+          width: 1
+        })
+      })
+    } else if (feature.getGeometry()?.getType() === 'Point') {
+      if(sestatus() === 'normal'){
+         switch (properties.crop){
+      case '水稻': baseColor = 'rgb(0, 255, 0)'; break;
+      case '蔬菜': baseColor = 'rgb(255, 255, 0)'; break;
+      case '玉米': baseColor = 'rgb(255, 165, 0)'; break;
+      case '柑橘': baseColor = 'rgb(255, 215, 0)'; break;
+      case '柠檬': baseColor = 'rgb(147, 112, 219)'; break;
+      default: baseColor = 'rgb(128, 128, 128)'; break;
+       }
+      }else{
+        baseColor = 'rgba(255, 0, 0, 0.5)'
+      }
+      return new Style({
+        image: new Circle({
+          radius: 6,
+          fill: new Fill({ color: baseColor }),
+          stroke: new Stroke({ color: 'rgba(255, 0, 0, 1)', width: 1 })
+        })
+      })
+    }
+  },
+  zIndex: 999
+})
+senceStore.myLayer = [plotLayer, TNLayer]; // 将图层实例存储到 Pinia 中
+const vectorLayer = new VectorLayer({
+  source: vectorSource,
+  zIndex: 999
+})
+//底图图层
+const vecLayer = new TileLayer({
+  source: new XYZ({
+    url: `http://t{0-7}.tianditu.gov.cn/vec_w/wmts?SERVICE=WMTS&REQUEST=GetTile&VERSION=1.0.0&LAYER=vec&STYLE=default&TILEMATRIXSET=w&FORMAT=tiles&TILECOL={x}&TILEROW={y}&TILEMATRIX={z}&tk=${myKey}`
+  }),
+  name: 'vecLayer',
+  visible: true
+})
+let map = ref<Map | null>(null)
+watch(()=> senceStore.location, (newLocation) => { 
+  if (map.value && newLocation) {
+    map.value.getView().animate({
+      center: [newLocation[1], newLocation[0]],
+      zoom: 14,
+      duration: 1000
+    })
+  }
+},{ deep: true })
 const screenRef = ref<HTMLElement | null>(null)
 let viewer: Cesium.Viewer | null = null
 let clickHandler: Cesium.ScreenSpaceEventHandler | null = null
@@ -49,7 +170,83 @@ const updateScreenScale = () => {
 
 onMounted( async () => {
   updateScreenScale()
+  window.addEventListener('resize', updateScreenScale)
+  //ol
+  map.value = new Map({
+    target: 'map',
+    layers: [vecLayer, vectorLayer, TNLayer, plotLayer],
+    view: new View({
+      center: [105.8, 30.15],
+      zoom: 11,
+      projection: 'EPSG:4326',
+      rotation: Math.PI / 2.5
+    })
+  })
+  senceStore.setOlMap(map.value) // 将地图实例存储到 Pinia 中
+  map.value.on('click', (evt) => {
+    if(map.value){
+      const features = map.value.getFeaturesAtPixel(evt.pixel)
+    if (features && features.length > 0 && features[0].getProperties().plot_id) {
+      const feature = features[0]
+      const properties = feature.getProperties()
+      const sestatus = ()=>{
+      const moisture = properties.soil_humidity || 0
+      const temperature = properties.temperature || 0
+      if(moisture < 30 || temperature > 40) return 'critical'
+      else if(moisture < 60 || temperature > 35) return 'warning'
+      else return 'normal'
+    }
+    senceStore.setContent({
+      name: properties.name|| '未知地块',
+      crop: properties.crop || '未知作物',
+      area: properties.area_mu || '未知面积',
+      baseName: properties.base_name || '未知基地',
+      code: properties.plot_id || '未知ID',
+      moisture: properties.soil_humidity || '未知湿度',
+      temperature: properties.temperature || '未知温度',
+      status: sestatus()
+    })
+      senceStore.scence = 0
+    }
+    }
+  })
+  let currentFeature = null; // 记录当前高亮的要素
 
+map.value.on('pointermove', (evt) => {
+  if (!map.value) return;
+  
+  const features = map.value.getFeaturesAtPixel(evt.pixel);
+  const hoveredFeature = features && features.length > 0 ? features[0] : null;
+  const properties = hoveredFeature?.getProperties();
+  const hasCrop = properties?.crop;
+
+  // 鼠标移到不同要素上，才更新样式
+  if (hoveredFeature !== currentFeature) {
+    // 恢复上一个要素的原样式
+    if (currentFeature) {
+      currentFeature.setStyle(undefined); // 恢复为默认样式
+    }
+    
+    // 设置新要素的样式
+    if (hoveredFeature && hasCrop) {
+      const crop = properties.crop;
+      const iconStyle = new Style({
+        image: new Icon({
+          src: `/images/${crop}.jpg`,
+          scale: 0.05,
+          anchor: [0.5, 1]
+        })
+      });
+      hoveredFeature.setStyle(iconStyle);
+      currentFeature = hoveredFeature;
+    } else {
+      currentFeature = null;
+    }
+    
+    // 改变鼠标样式
+    map.value.getTargetElement().style.cursor = hoveredFeature && hasCrop ? 'pointer' : '';
+  }
+})
   Cesium.Ion.defaultAccessToken =
     'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJqdGkiOiJjNzg5OGE1Mi1mMGYzLTRhNmUtOTM1ZC1iYmU4YzY3OGZmYWEiLCJpZCI6NDA4MjQ5LCJpYXQiOjE3NzQzMzcxNzN9.R2sQiLA-Mv8Xg6XEFnuOwNHoGWxgpFVE2yTthLmWivw'
   window.CESIUM_BASE_URL = '/'
@@ -140,10 +337,17 @@ const updateData = async () => {
   }
   // 遍历地块数据，根据作物类型设置不同颜色，并添加圆柱体和图标
   lotDataSource.entities.values.forEach((entity) =>{
-  
+    
   if(entity.properties && entity.properties.type.getValue() === 'plot'){
     let baseColor
-    if(entity.properties.temperature.getValue() < 35){
+    const sestatus = ()=>{
+          const moisture = entity.properties.soil_humidity.getValue() || 0
+          const temperature = entity.properties.temperature.getValue() || 0
+          if(moisture < 30 || temperature > 40) return 'critical'
+          else if(moisture < 60 || temperature > 35) return 'warning'
+          else return 'normal'
+        }
+    if(sestatus() === 'normal'){
     switch (entity.properties.crop.getValue()) {
       case '水稻': baseColor = Cesium.Color.LIME; break;
       case '蔬菜': baseColor = Cesium.Color.YELLOW; break;

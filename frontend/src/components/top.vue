@@ -27,7 +27,7 @@ const navItems = [
   { label: '查询', value: 3, className: 'bt2 left-button' },
   { label: '工具', value: 4, className: 'bt3 right-button' },
   { label: '分析', value: 5, className: 'bt4 right-button' },
-  { label: '关于', value: 6, className: 'bt5 right-button' }
+  { label: '视角', value: 6, className: 'bt5 right-button' }
 ]
 </script>
 

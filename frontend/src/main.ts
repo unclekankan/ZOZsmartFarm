@@ -1,4 +1,5 @@
 import { createApp } from "vue";
+import "ol/ol.css";
 import "./style/index.scss";
 import ElementPlus from "element-plus";
 import "cesium/Build/Cesium/Widgets/widgets.css";
